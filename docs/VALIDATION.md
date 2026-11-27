@@ -42,3 +42,13 @@ Tests supplémentaires : validation des options de consentement global, refus de
 ## Packaging DMG
 
 Image `dist/Mac-Updater-arm64.dmg` créée avec `hdiutil` : vérification d’intégrité réussie, montage temporaire en lecture seule, présence de l’application, de la CLI, du lien Applications et des instructions confirmée. Signature du bundle monté vérifiée, disque éjecté après contrôle. Empreintes SHA-256 du ZIP et du DMG vérifiées. YAML et commandes shell des workflows adaptés validés localement ; leur exécution GitHub reste à vérifier après push. Aucun logiciel installé lors de ce contrôle.
+
+## Tap personnel et signature gratuite
+
+Tap local préparé dans `~/Workspace/homebrew-tap`, remote `gmllt/homebrew-tap`, cask `Casks/mac-updater.rb` avec CLI intégrée. ZIP de `v1.0.0` téléchargé depuis le brouillon GitHub, SHA-256 contrôlé : `d0cc6671b4d7f7ab9347952d7e876772bc573e871eea8fc6ca86c464ddf6a67a`. Métadonnées du cask évaluées avec le DSL Homebrew local : URL versionnée, application, binaire et dépendances ARM64/macOS 14 conformes. Aucun cask installé pendant ce contrôle.
+
+18 tests Swift et 3 tests Python de packaging réussis. Générateur testé contre les entrées invalides, les rétrogradations et les changements de checksum d’une même version. Compilation locale de vérification avec `APP_VERSION=1.0.1 SIGN_IDENTITY=-`, signatures de la CLI et du bundle valides, intégrité du DMG et SHA-256 des deux conteneurs vérifiés. Workflows YAML et scripts shell validés localement ; le nouveau workflow de publication/synchronisation n’a pas été exécuté sur GitHub.
+
+Les deux dépôts GitHub sont publics. Lors du contrôle, `v1.0.0` était encore en brouillon et aucun secret Actions n’était configuré sur le projet. La configuration de `HOMEBREW_TAP_TOKEN`, le push des deux dépôts et la publication restent nécessaires pour une installation publique. Aucun tag, secret, asset ni publication distant n’a été créé ou modifié pendant cette préparation.
+
+Homebrew 7.0.17 : `--no-quarantine` absent de l’aide install ; retrait confirmé dans les sources officielles. La documentation l’explique et distingue la confiance du cask (`brew trust`) de Gatekeeper. Aucun attribut de quarantaine ou réglage Gatekeeper/MDM n’a été modifié. Aucun fichier de licence n’a été ajouté sans choix de l’auteur.

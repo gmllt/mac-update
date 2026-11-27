@@ -1,14 +1,21 @@
-name: Draft release
+name: Release and Homebrew tap
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing public release to sync to the tap (no rebuild)'
+        required: true
+        type: string
 
 permissions:
   contents: read
 
+# Serialize all versions; the generator also rejects downgrades and changed hashes.
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-and-homebrew
   cancel-in-progress: false
 
 jobs:
@@ -17,48 +24,136 @@ jobs:
     timeout-minutes: 25
     permissions:
       contents: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      sha256: ${{ steps.checksum.outputs.sha256 }}
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Validate release version
+      - name: Validate release and tap configuration
+        id: version
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          TAP_TOKEN_PRESENT: ${{ secrets.HOMEBREW_TAP_TOKEN != '' }}
         run: |
-          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          if [[ ! "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
             echo 'Expected a stable tag vX.Y.Z' >&2
             exit 1
           fi
+          if [[ "$TAP_TOKEN_PRESENT" != true ]]; then
+            echo 'Configure HOMEBREW_TAP_TOKEN with Contents read/write for gmllt/homebrew-tap.' >&2
+            exit 1
+          fi
           echo "APP_VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
-      - name: Tests
+          echo "version=${RELEASE_TAG#v}" >> "$GITHUB_OUTPUT"
+      - name: Packaging tests
+        run: python3 -m unittest discover -s Tests/Packaging -v
+      - name: Swift tests
+        if: github.event_name == 'push'
         run: ./scripts/test.sh
-      - name: Build application and CLI
-        run: ./scripts/build-app.sh
-      - name: Smoke test CLI
-        run: '"dist/Mac Updater.app/Contents/MacOS/mac-updater" --help'
-      - name: Prepare release notes
-        run: |
-          cat > dist/RELEASE-NOTES.md <<'NOTES'
-          Native macOS application and CLI for Apple Silicon (macOS 14+).
-
-          This build is locally signed (ad hoc), without Developer ID or Apple notarization.
-          It is a draft for review, not a notarized public distribution.
-          Follow your organization's software approval policy; do not bypass Gatekeeper.
-
-          The ZIP and DMG include Mac Updater.app and its mac-updater CLI.
-          The DMG provides drag-and-drop installation with an Applications shortcut.
-          SHA256SUMS contains the checksums of the downloadable ZIP and DMG.
-          See README.md for installation, usage, safety controls and known limitations.
-          NOTES
-      - name: Create draft with assets
+      - name: Ensure new release does not replace existing assets
+        if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            echo 'Release already exists. Do not replace its assets. Use manual tap sync for a public release.' >&2
+            exit 1
+          fi
+      - name: Build ad-hoc-signed application, CLI, ZIP and DMG
+        if: github.event_name == 'push'
+        run: ./scripts/build-app.sh
+      - name: Smoke test CLI
+        if: github.event_name == 'push'
+        run: '"dist/Mac Updater.app/Contents/MacOS/mac-updater" --help'
+      - name: Download an existing public release for manual sync
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft')" = false
+          mkdir -p dist
+          gh release download "$RELEASE_TAG" --pattern Mac-Updater-arm64.zip --pattern SHA256SUMS --dir dist
+      - name: Verify and export ZIP checksum
+        id: checksum
+        run: |
+          actual="$(shasum -a 256 dist/Mac-Updater-arm64.zip | awk '{print $1}')"
+          expected="$(awk '$2 == "Mac-Updater-arm64.zip" {print $1}' dist/SHA256SUMS)"
+          if [[ ! "$expected" =~ ^[0-9a-f]{64}$ ]] || [[ "$actual" != "$expected" ]]; then
+            echo 'ZIP checksum does not match SHA256SUMS.' >&2
+            exit 1
+          fi
+          echo "sha256=$actual" >> "$GITHUB_OUTPUT"
+      - name: Prepare release notes
+        if: github.event_name == 'push'
+        run: |
+          cat > dist/RELEASE-NOTES.md <<'NOTES'
+          Native macOS app and CLI for Apple Silicon (macOS 14+).
+
+          Free distribution, signed ad hoc, without Apple Developer ID or notarization.
+          An ad-hoc signature validates bundle integrity but does not establish an Apple-trusted publisher.
+          Gatekeeper or an organization's policy may prevent opening this application.
+          This release does not disable macOS security settings.
+
+          ZIP and DMG include Mac Updater.app and the mac-updater CLI.
+          SHA256SUMS contains the checksums of both downloads.
+
+          Installation after the tap has been synchronized:
+          brew install --cask gmllt/tap/mac-updater
+
+          See README.md for safety controls and installation limitations.
+          NOTES
+      - name: Publish release and assets
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$RELEASE_TAG" \
-            --verify-tag \
-            --draft \
+            --verify-tag --draft \
             --title "Mac Updater ${APP_VERSION}" \
             --notes-file dist/RELEASE-NOTES.md \
             dist/Mac-Updater-arm64.zip dist/Mac-Updater-arm64.dmg dist/SHA256SUMS
+          gh release edit "$RELEASE_TAG" --draft=false
+
+  update-tap:
+    needs: package
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out personal tap
+        uses: actions/checkout@v7
+        with:
+          repository: gmllt/homebrew-tap
+          ref: main
+          path: homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          persist-credentials: true
+      - name: Generate and validate cask
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+          SHA256: ${{ needs.package.outputs.sha256 }}
+        run: |
+          python3 scripts/update-homebrew-cask.py \
+            --version "$VERSION" --sha256 "$SHA256" \
+            --output homebrew-tap/Casks/mac-updater.rb
+          ruby -c homebrew-tap/Casks/mac-updater.rb
+      - name: Commit and push cask update
+        working-directory: homebrew-tap
+        env:
+          VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Casks/mac-updater.rb
+          if git diff --cached --quiet; then
+            echo 'Tap is already synchronized.'
+            exit 0
+          fi
+          git commit -m "chore(cask): update mac-updater to ${VERSION}"
+          git push origin HEAD:main

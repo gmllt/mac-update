@@ -19,6 +19,8 @@ if [ -n "${APP_VERSION:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $APP_VERSION" "$APP/Contents/Info.plist"
 fi
 if [ -f scripts/AppIcon.icns ]; then cp scripts/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"; fi
+codesign --force --sign "${SIGN_IDENTITY:--}" "$APP/Contents/MacOS/mac-updater"
+codesign --verify --strict "$APP/Contents/MacOS/mac-updater"
 codesign --force --deep --sign "${SIGN_IDENTITY:--}" "$APP"
 codesign --verify --deep --strict "$APP"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$PWD/dist/Mac-Updater-arm64.zip"

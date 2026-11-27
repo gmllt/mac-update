@@ -15,7 +15,7 @@ open "dist/Mac Updater.app"
 
 Le script construit en release ARM64, crée le bundle, vérifie sa signature et produit `dist/Mac-Updater-arm64.zip`, `dist/Mac-Updater-arm64.dmg` et leurs empreintes dans `dist/SHA256SUMS`. Glisser l’application dans `~/Applications` pour une installation personnelle. Aucune installation automatique ni modification des applications existantes pendant la compilation. Ne pas lancer avec sudo.
 
-Signature locale ad hoc par défaut. Pour une distribution professionnelle, fournir `SIGN_IDENTITY` avec l’identité Apple autorisée par l’entreprise et ajouter la notarisation selon sa politique. Le bundle local n’est pas notarisé. Aucun contournement de Gatekeeper ou MDM n’est inclus.
+Signature locale ad hoc par défaut, sans certificat Apple payant ni notarisation. Un tap personnel peut distribuer ce bundle ; Gatekeeper ou la politique du Mac peut toutefois empêcher son ouverture. Aucun contournement de Gatekeeper ou MDM n’est inclus.
 
 ## Premier usage
 
@@ -117,7 +117,7 @@ Codes de sortie : `0` succès, `1` erreur, `2` éléments exclus ou bloqués, `6
 
 ## GitHub Actions et releases
 
-Le dépôt de développement est [gmllt/mac-update](https://github.com/gmllt/mac-update). Les workflows valident les push/PR et préparent une release **en brouillon** sur un tag `vX.Y.Z`, avec le ZIP ARM64 et son SHA-256. Aucun logiciel de la machine n’est mis à jour par les workflows. Voir [le guide de distribution](docs/RELEASING.md) pour les commandes, les permissions et les étapes de signature/notarisation restant à configurer avant diffusion publique.
+Le dépôt de développement est [gmllt/mac-update](https://github.com/gmllt/mac-update). Les workflows valident les push/PR, publient une release sur un nouveau tag `vX.Y.Z` avec ZIP, DMG et SHA-256, puis mettent à jour le cask du tap `gmllt/homebrew-tap`. Le secret `HOMEBREW_TAP_TOKEN` doit être configuré au préalable. Aucun logiciel de la machine n’est mis à jour par les workflows. Voir [le guide de distribution](docs/RELEASING.md) pour les commandes, les permissions et les étapes de signature/notarisation restant à configurer avant diffusion publique.
 
 
 Pour recréer uniquement le DMG à partir du bundle déjà compilé :
@@ -128,3 +128,31 @@ open dist/Mac-Updater-arm64.dmg
 ```
 
 Le DMG contient l’application, un raccourci vers Applications et des instructions d’installation. Copier l’application hors du disque avant de la lancer. Il est compressé et en lecture seule. La création utilise uniquement `hdiutil` et `ditto`, fournis par macOS. Le format DMG ne remplace pas la signature Developer ID ni la notarisation.
+
+
+## Installation via Homebrew
+
+Prérequis : Mac Apple Silicon, macOS 14 ou plus récent, Homebrew. La release référencée doit être **publiée** ; le brouillon initial `v1.0.0` n’est pas accessible anonymement. Le tap préparé doit également être poussé sur GitHub.
+
+```sh
+brew tap gmllt/tap
+# Homebrew 7 : après examen du cask, autoriser son chargement
+brew trust --cask gmllt/tap/mac-updater
+brew install --cask gmllt/tap/mac-updater
+open -a "Mac Updater"
+mac-updater --help
+```
+
+Le cask installe aussi la CLI native ; `./scripts/install-cli.sh` n’est pas nécessaire pour une installation Homebrew. Si Homebrew demande de déclarer votre confiance dans le tap, examiner son contenu puis suivre la procédure proposée par Homebrew. Cette confiance ne remplace pas l’approbation Gatekeeper.
+
+```sh
+brew update
+brew upgrade --cask gmllt/tap/mac-updater
+brew uninstall --cask gmllt/tap/mac-updater
+```
+
+**Signature gratuite :** l’application est signée ad hoc, sans identité Apple Developer ID ni notarisation. Gatekeeper ou les règles de votre entreprise peuvent empêcher son ouverture. Ne pas exécuter Homebrew avec sudo et ne pas désactiver les protections du Mac.
+
+**À propos de `--no-quarantine` :** cet ancien argument a été retiré de Homebrew ; il n’est pas accepté par la version 7.0.17 vérifiée pour ce projet. Il n’est donc pas inclus dans la commande d’installation. Aucun script du cask ne supprime la quarantaine. Voir la [décision Homebrew](https://github.com/Homebrew/brew/issues/23362). Une compilation locale depuis les sources reste disponible si elle est autorisée sur votre Mac.
+
+Pour configurer le jeton du tap, publier la première release et automatiser les suivantes, suivre [le guide étape par étape](docs/RELEASING.md).

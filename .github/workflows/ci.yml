@@ -23,6 +23,8 @@ jobs:
           persist-credentials: false
       - name: Toolchain
         run: swift --version
+      - name: Homebrew packaging tests
+        run: python3 -m unittest discover -s Tests/Packaging -v
       - name: Tests
         run: ./scripts/test.sh
       - name: Package ARM64 application and CLI
