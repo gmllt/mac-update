@@ -1,0 +1,225 @@
+import SwiftUI
+import AppKit
+import UserNotifications
+import MacUpdaterCore
+
+@MainActor final class AppStore: ObservableObject {
+    @Published var managers: [ManagerState] = []
+    @Published var items: [Candidate] = []
+    @Published var selected = Set<String>()
+    @Published var busy = false
+    @Published var stopRequested = false
+    @Published var completed = 0
+    @Published var total = 0
+    @Published var current = "Prêt"
+    @Published var log = ""
+    @Published var history: [OperationRecord] = []
+    @Published var diskFree: Int64? = Disk.available()
+    @Published var recovered: Int64?
+    @Published var error: String?
+    @Published var lastScan: Date?
+    @Published var statuses: [String: String] = [:]
+    @Published var brewText = ""
+    @Published var brewURL: URL?
+    @Published var cacheFiles: [CacheFile] = []
+    @Published var cleanupDeep = false
+    @Published var pending: [Candidate] = []
+    @Published var confirmUpdates = false
+    @Published var confirmCleanup = false
+    @AppStorage("additionalPATH") var additionalPATH = ""
+    @AppStorage("approvedApplications") var approvedText = ""
+    @AppStorage("exclusions") var exclusionsText = ""
+    @AppStorage("notifications") var notifications = false
+    @AppStorage("appearance") var appearance = "system"
+    private var sessionLogURL: URL?
+    private var sessionHandle: FileHandle?
+    private let runner = CommandRunner()
+    private let operationLock = OperationLock()
+    var environment: ToolEnvironment { ToolEnvironment(extraPath: additionalPATH) }
+    var policy: SafetyPolicy { SafetyPolicy(approvedApplications: Set(lines(approvedText)), exclusions: lines(exclusionsText)) }
+    var updatable: [Candidate] { items.filter { !$0.maintenance && policy.reason($0) == nil } }
+    var updatesCount: Int { items.filter { !$0.maintenance }.count }
+    var progress: Double { total == 0 ? 0 : Double(completed) / Double(total) }
+    var storage: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/MacUpdater") }
+    var logs: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/MacUpdater") }
+    init() {
+        do {
+            try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            if FileManager.default.fileExists(atPath: storage.appendingPathComponent("history.json").path) {
+                history = try JSONDecoder().decode([OperationRecord].self, from: Data(contentsOf: storage.appendingPathComponent("history.json")))
+            }
+        } catch { self.error = "Lecture de l’historique : \(error.localizedDescription)" }
+        detect()
+    }
+    func lines(_ text: String) -> [String] { text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
+    func detect() {
+        managers = Manager.allCases.map { manager in
+            let path = environment.resolve(manager.executable)
+            return ManagerState(manager, path: path, detail: path == nil ? "Non installé / hors PATH" : "Détecté · recherche à effectuer")
+        }
+        brewURL = environment.brewfile
+        if let url = brewURL {
+            do { brewText = try String(contentsOf: url, encoding: .utf8) } catch { brewText = ""; self.error = "Brewfile : \(error.localizedDescription)" }
+        } else { brewText = "" }
+        diskFree = Disk.available()
+    }
+    func begin(_ title: String, total: Int) -> Bool {
+        guard !busy else { return false }
+        do {
+            guard try operationLock.acquire(directory: storage) else { self.error = "Une opération Mac Updater est déjà en cours (interface ou CLI)."; return false }
+            try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            let url = logs.appendingPathComponent("\(ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-"))-\(UUID().uuidString.prefix(6)).log")
+            guard FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw CocoaError(.fileWriteUnknown) }
+            sessionHandle = try FileHandle(forWritingTo: url); sessionLogURL = url
+        } catch { operationLock.release(); self.error = "Création du journal impossible : \(error.localizedDescription)"; return false }
+        busy = true; stopRequested = false; completed = 0; self.total = total; current = title; log = ""; statuses = [:]
+        append("\(title) — \(Date())\n")
+        return true
+    }
+    func append(_ text: String) {
+        let text = text.replacingOccurrences(of: #"(https?://)[^/\s@]+@"#, with: "$1[identifiants masqués]@", options: .regularExpression)
+        log += text
+        if log.count > 150_000 { log = String(log.suffix(120_000)) }
+        do { try sessionHandle?.write(contentsOf: Data(text.utf8)) } catch { self.error = "Écriture du journal : \(error.localizedDescription)" }
+    }
+    func stream(_ command: Command) async -> CommandResult {
+        append("\n> \(command.display)\n")
+        let (events, continuation) = AsyncStream<String>.makeStream()
+        let consumer = Task { for await text in events { self.append(text) } }
+        let result = await runner.run(command, environment: environment) { text in continuation.yield(text) }
+        continuation.finish()
+        await consumer.value
+        if result.timedOut { stopRequested = true }
+        if result.timedOut { append("\nDélai dépassé. Le processus principal a été arrêté.\n") }
+        if result.status != 0 { append("\nCode de sortie : \(result.status)\n\(result.stderr)\n") }
+        return result
+    }
+    func record(title: String, command: String, status: Int32, start: Date, delta: Int64? = nil) {
+        let historyURL = storage.appendingPathComponent("history.json")
+        if let data = try? Data(contentsOf: historyURL), let records = try? JSONDecoder().decode([OperationRecord].self, from: data) { history = records }
+        history.insert(OperationRecord(date: start, title: title, command: command, status: status, duration: Date().timeIntervalSince(start), logFile: sessionLogURL?.path ?? "", diskDelta: delta), at: 0)
+        do { try JSONEncoder().encode(history).write(to: storage.appendingPathComponent("history.json"), options: .atomic) } catch { self.error = "Sauvegarde de l’historique : \(error.localizedDescription)" }
+    }
+    func finish(_ title: String) {
+        operationLock.release()
+        current = title; busy = false; diskFree = Disk.available()
+        append("\n\(title)\n")
+        try? sessionHandle?.close(); sessionHandle = nil
+        if notifications {
+            let content = UNMutableNotificationContent(); content.title = "Mac Updater"; content.body = title
+            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)) { _ in }
+        }
+    }
+    private func scanManager(_ manager: Manager) async throws -> ScanResult {
+        let (events, continuation) = AsyncStream<String>.makeStream()
+        let consumer = Task { for await text in events { self.append(text) } }
+        do {
+            let result = try await UpdateScanner().scan(manager, environment: environment, brewText: brewText) { text in continuation.yield(text) }
+            continuation.finish(); await consumer.value
+            return result
+        } catch {
+            continuation.finish(); await consumer.value
+            if (error as NSError).code == 124 { stopRequested = true }
+            throw error
+        }
+    }
+    func scan() async {
+        detect()
+        let available = managers.filter { $0.path != nil }
+        guard begin("Recherche des mises à jour", total: available.count) else { return }
+        items = []; selected = []
+        var failures = 0
+        for state in available {
+            if stopRequested { break }
+            current = "Recherche · \(state.manager.title)"
+            let start = Date()
+            do {
+                let result = try await scanManager(state.manager)
+                items += result.items
+                if let index = managers.firstIndex(where: { $0.manager == state.manager }) { managers[index].detail = result.detail }
+                record(title: current, command: "Recherche \(state.manager.rawValue)", status: 0, start: start)
+            } catch {
+                failures += 1; append("\nErreur : \(error)\n")
+                if let index = managers.firstIndex(where: { $0.manager == state.manager }) { managers[index].detail = "Échec de recherche · voir journal" }
+                record(title: current, command: "Recherche \(state.manager.rawValue)", status: 1, start: start)
+            }
+            completed += 1
+        }
+        if !stopRequested { lastScan = Date() }
+        selected = Set(updatable.map(\.id))
+        finish(stopRequested ? "Recherche interrompue" : "Recherche terminée · \(updatesCount) mise(s) à jour · \(failures) erreur(s)")
+    }
+    func prepareUpdates(all: Bool = false) {
+        pending = all ? updatable : items.filter { selected.contains($0.id) && policy.reason($0) == nil }
+        if !pending.isEmpty { confirmUpdates = true }
+    }
+    func executePending() async {
+        let queue = pending
+        guard begin("Mises à jour", total: queue.count) else { return }
+        var failures = 0
+        for item in queue {
+            if stopRequested { break }
+            let start = Date(); current = item.name; statuses[item.id] = "Vérification"
+            if let reason = await Preflight.validate(item, policy: policy, environment: environment) {
+                failures += 1; statuses[item.id] = "Bloqué"; append("\n\(item.name) : \(reason)\n")
+                record(title: item.name, command: "Précontrôle", status: 125, start: start)
+            } else if let command = item.command {
+                statuses[item.id] = "En cours"
+                let result = await stream(command)
+                statuses[item.id] = result.succeeded ? "Terminé" : "Échec"
+                if result.succeeded { selected.remove(item.id) } else { failures += 1 }
+                record(title: item.name, command: command.display, status: result.status, start: start)
+            }
+            completed += 1
+        }
+        lastScan = nil // Inventory is stale until the next search.
+        finish(stopRequested ? "File arrêtée après l’opération courante" : "Mises à jour terminées · \(failures) échec(s) ou blocage(s). Relancer la recherche.")
+    }
+    func refreshMetadata() async {
+        guard begin("Actualisation Homebrew et taps", total: 1) else { return }
+        let start = Date(), command = Command("brew", ["update"], timeout: 600)
+        let result = await stream(command); completed = 1
+        record(title: "Homebrew · métadonnées et taps", command: command.display, status: result.status, start: start)
+        lastScan = nil
+        finish(result.succeeded ? "Métadonnées actualisées ; relancer la recherche" : "Échec de l’actualisation Homebrew")
+    }
+    func previewCleanup() {
+        do { cacheFiles = try BrewDownloadCache.files(home: FileManager.default.homeDirectoryForCurrentUser, deep: cleanupDeep); confirmCleanup = true }
+        catch { self.error = "Inspection des caches : \(error)" }
+    }
+    var cleanupPlan: [Candidate] { CleanupPlanner.plan(deep: cleanupDeep, environment: environment) }
+    func clean() async {
+        let plan = cleanupPlan, files = cacheFiles
+        guard begin("Nettoyage \(cleanupDeep ? "approfondi" : "standard")", total: plan.count + 1) else { return }
+        let before = Disk.available(); var failures = 0
+        let start = Date(); var fileFailures = 0
+        current = "Téléchargements Homebrew"
+        for file in files {
+            if stopRequested { break }
+            do { try BrewDownloadCache.remove(file, home: FileManager.default.homeDirectoryForCurrentUser); append("Cache supprimé : \(file.url.lastPathComponent)\n") }
+            catch { fileFailures += 1; append("Cache ignoré : \(error)\n") }
+            await Task.yield()
+        }
+        failures += fileFailures; completed += 1
+        record(title: current, command: "Suppression limitée aux fichiers prévisualisés de ~/Library/Caches/Homebrew/downloads", status: fileFailures == 0 ? 0 : 1, start: start)
+        for item in plan {
+            if stopRequested { break }
+            guard let command = item.command else { continue }
+            current = item.name
+            let start = Date(), result = await stream(command)
+            if !result.succeeded { failures += 1 }
+            record(title: item.name, command: command.display, status: result.status, start: start)
+            completed += 1
+        }
+        let after = Disk.available()
+        recovered = before.flatMap { a in after.map { $0 - a } }
+        record(title: "Bilan nettoyage", command: "Mesure du volume (variation observée)", status: failures == 0 ? 0 : 1, start: start, delta: recovered)
+        finish(stopRequested ? "Nettoyage interrompu" : "Nettoyage terminé · \(failures) erreur(s)")
+    }
+    func enableNotifications(_ enabled: Bool) {
+        notifications = enabled
+        if enabled { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { allowed, error in Task { @MainActor in
+            if !allowed { self.notifications = false; self.error = error?.localizedDescription ?? "Notifications refusées. Vérifier Réglages Système." }
+        } } }
+    }
+}

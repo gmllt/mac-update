@@ -1,0 +1,39 @@
+import Foundation
+public struct CLIOptions: Equatable {
+    public var all = false
+    public var yes = false
+    public var dryRun = false
+    public var refresh = true
+    public var allowApplications = false
+    public var help = false
+    public init(arguments: [String]) throws {
+        for argument in arguments {
+            switch argument {
+            case "--all": all = true
+            case "--yes", "-y": yes = true
+            case "--dry-run": dryRun = true
+            case "--no-refresh": refresh = false
+            case "--allow-applications": allowApplications = true
+            case "--help", "-h": help = true
+            default: throw NSError(domain: "MacUpdaterCLI", code: 64, userInfo: [NSLocalizedDescriptionKey: "Argument inconnu : \(argument)"])
+            }
+        }
+        if !help && !all && !dryRun { throw NSError(domain: "MacUpdaterCLI", code: 64, userInfo: [NSLocalizedDescriptionKey: "Utiliser --all pour mettre à jour, ou --dry-run pour prévisualiser."]) }
+    }
+    public static let usage = """
+    Usage : mac-updater --all [--yes] [--allow-applications] [--no-refresh]
+            mac-updater --dry-run [--allow-applications] [--no-refresh]
+
+      --all                 Mettre à jour tous les éléments autorisés, maintenance comprise.
+      --yes, -y             Confirmer toutes les installations sans interaction.
+      --dry-run             Rechercher et afficher le plan, sans installation.
+      --allow-applications  Autoriser pour cette exécution les casks et apps App Store
+                            non sensibles ; les autres précontrôles restent actifs.
+      --no-refresh          Ne pas actualiser les index Homebrew/taps.
+      --help, -h            Afficher cette aide.
+
+    macOS reste en consultation. Aucun nettoyage de cache. Jamais de sudo.
+    Codes : 0 succès, 1 erreur, 2 éléments bloqués, 64 arguments invalides,
+            75 autre opération en cours, 126 root interdit.
+    """
+}

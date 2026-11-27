@@ -1,0 +1,40 @@
+# Validation locale — 27 novembre 2026
+
+## Environnement examiné
+
+- Mac ARM64, Swift Apple 6.4.2, SDK macOS 27.2, Command Line Tools disponibles sans Xcode complet.
+- Script source analysé : `~/.local/bin/update-mac`, résolu via `command -v update-mac`. Le script n’a pas été exécuté : il combine mises à jour globales et suppressions.
+- Gestionnaires détectés dans le PATH : Homebrew, mas, NPM, Go et Claude Code ; pip3 présent pour son cache. Les autres gestionnaires demandés sont pris en charge mais absents de cet environnement détecté.
+- Brewfile global trouvé : `~/.homebrew/Brewfile`.
+- Présence d’applications professionnelles VPN, sécurité et gestion observée. Les protections conservatrices ne dépendent pas du résultat de `profiles status`.
+
+## Contrôles réalisés
+
+- Compilation debug et release ARM64 réussie à l’emplacement final `~/Projects/mac-updater`.
+- `./scripts/test.sh` : **18 tests réussis, 3 suites**, y compris séparations stdout/stderr, retour non nul, commande absente, timeout, parseurs JSON, noms invalides, sélection de versions NPM, lecture littérale du Brewfile, priorité du fichier global, PATH GUI, persistance des enregistrements, caches par âge, protection des liens symboliques et des chemins hors racine.
+- Adaptateurs Go, pipx, uv, Rust, Cargo, VS Code, Claude et macOS testés avec exécutables simulés en répertoire temporaire ; aucune mise à jour réelle pendant les tests.
+- Précontrôle Homebrew vérifié avec dépendance sensible, installateur pkg et cask app simple simulés.
+- Recherche Homebrew réelle (`outdated --json=v2 --greedy`) : JSON valide, aucune formula ni aucun cask obsolète lors du contrôle. Les index Homebrew peuvent évoluer après cette mesure.
+- Commandes vérifiées dans les documentations officielles indiquées dans COMMANDS.md et dans l’aide Homebrew / softwareupdate locale.
+- Bundle `dist/Mac Updater.app` créé, exécutable Mach-O arm64, uniquement lié aux frameworks et bibliothèques système.
+- Plist valide. Signature ad hoc contrôlée avec `codesign --verify --deep --strict`.
+- Archive ZIP vérifiée avec `unzip -t`, sans erreur.
+- Ouverture via `open` réussie ; processus MacUpdater constaté actif après le lancement, et répertoire privé Application Support créé.
+
+## Limites de validation
+
+Le contrôle graphique automatisé a expiré sans renvoyer d’état de l’interface. Le rendu visuel, la navigation, le menu et les dialogues ne sont donc pas attestés par une inspection à l’écran. L’application reste ouverte pour vérification manuelle.
+
+Aucun logiciel réel n’a été mis à jour et aucun cache utilisateur réel n’a été supprimé. Le fonctionnement des installations dépend des permissions, du réseau, de l’authentification et de la version de chaque gestionnaire. Les notifications n’ont pas été activées pendant la validation.
+
+Les recherches distantes Go/pipx/uv/VS Code/Claude natif ne sont pas implémentées comme comparaison de versions : ces sources exposent des actions individuelles de maintenance clairement distinguées des mises à jour détectées. La progression interne est indéterminée ; la progression globale compte les opérations terminées.
+
+Les Command Line Tools émettent des avertissements sur des chemins de bibliothèques Developer absents ; ils ne bloquent ni la compilation ni les tests. Le script de test charge explicitement le plugin Swift Testing fourni avec ces CLT. Un package Xcode récent peut aussi être utilisé.
+
+Le bundle n’est pas notarisé. La politique de l’entreprise reste applicable avant toute distribution ou installation dans un emplacement administré.
+
+## Ajout de la ligne de commande
+
+Exécutable natif `mac-updater` compilé en release et ajouté au bundle signé. Lien personnel installé dans `~/.local/bin/mac-updater`, sans remplacement de `update-mac`. Aide du binaire release exécutée avec succès. Vérification des codes de sortie pour aide (0), argument inconnu (64) et mise à jour sans confirmation en entrée non interactive (64).
+
+Tests supplémentaires : validation des options de consentement global, refus des options inconnues, verrou partagé et conservation des protections lors de l’autorisation globale des applications. Aucun lancement réel de `--all --yes` : les mises à jour du Mac restent à déclencher par l’utilisateur. Relancer l’interface graphique déjà ouverte pour utiliser sa nouvelle version avec verrou partagé.

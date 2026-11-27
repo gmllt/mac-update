@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-and-build:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Toolchain
+        run: swift --version
+      - name: Tests
+        run: ./scripts/test.sh
+      - name: Package ARM64 application and CLI
+        run: ./scripts/build-app.sh
+      - name: Smoke test CLI
+        run: '"dist/Mac Updater.app/Contents/MacOS/mac-updater" --help'
+      - name: Upload local-signed build
+        uses: actions/upload-artifact@v7
+        with:
+          name: Mac-Updater-arm64-local-signed
+          path: |
+            dist/Mac-Updater-arm64.zip
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14

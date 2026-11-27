@@ -1,0 +1,63 @@
+name: Draft release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Validate release version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if [[ ! "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo 'Expected a stable tag vX.Y.Z' >&2
+            exit 1
+          fi
+          echo "APP_VERSION=${RELEASE_TAG#v}" >> "$GITHUB_ENV"
+      - name: Tests
+        run: ./scripts/test.sh
+      - name: Build application and CLI
+        run: ./scripts/build-app.sh
+      - name: Smoke test CLI
+        run: '"dist/Mac Updater.app/Contents/MacOS/mac-updater" --help'
+      - name: Prepare release notes
+        run: |
+          cat > dist/RELEASE-NOTES.md <<'NOTES'
+          Native macOS application and CLI for Apple Silicon (macOS 14+).
+
+          This build is locally signed (ad hoc), without Developer ID or Apple notarization.
+          It is a draft for review, not a notarized public distribution.
+          Follow your organization's software approval policy; do not bypass Gatekeeper.
+
+          The ZIP includes Mac Updater.app and its mac-updater CLI.
+          SHA256SUMS contains the checksum of the downloadable ZIP.
+          See README.md for installation, usage, safety controls and known limitations.
+          NOTES
+      - name: Create draft with assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            --verify-tag \
+            --draft \
+            --title "Mac Updater ${APP_VERSION}" \
+            --notes-file dist/RELEASE-NOTES.md \
+            dist/Mac-Updater-arm64.zip dist/SHA256SUMS

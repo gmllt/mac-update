@@ -1,0 +1,26 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export CLANG_MODULE_CACHE_PATH="$PWD/.build/ModuleCache"
+CONFIGURATION="${CONFIGURATION:-release}"
+swift build --cache-path "$PWD/.build/cache" -c "$CONFIGURATION" --arch arm64
+BIN_DIR="$(swift build --cache-path "$PWD/.build/cache" -c "$CONFIGURATION" --arch arm64 --show-bin-path)"
+APP="$PWD/dist/Mac Updater.app"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN_DIR/mac-updater" "$APP/Contents/MacOS/mac-updater"
+cp "$BIN_DIR/MacUpdater" "$APP/Contents/MacOS/MacUpdater"
+cp scripts/Info.plist "$APP/Contents/Info.plist"
+if [ -n "${APP_VERSION:-}" ]; then
+  if [[ ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    printf 'APP_VERSION doit respecter X.Y.Z\n' >&2
+    exit 1
+  fi
+  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$APP/Contents/Info.plist"
+  /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $APP_VERSION" "$APP/Contents/Info.plist"
+fi
+if [ -f scripts/AppIcon.icns ]; then cp scripts/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"; fi
+codesign --force --deep --sign "${SIGN_IDENTITY:--}" "$APP"
+codesign --verify --deep --strict "$APP"
+ditto -c -k --sequesterRsrc --keepParent "$APP" "$PWD/dist/Mac-Updater-arm64.zip"
+(cd dist && shasum -a 256 Mac-Updater-arm64.zip > SHA256SUMS)
+printf 'Application : %s\n' "$APP"
