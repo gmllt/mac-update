@@ -45,8 +45,9 @@ jobs:
           It is a draft for review, not a notarized public distribution.
           Follow your organization's software approval policy; do not bypass Gatekeeper.
 
-          The ZIP includes Mac Updater.app and its mac-updater CLI.
-          SHA256SUMS contains the checksum of the downloadable ZIP.
+          The ZIP and DMG include Mac Updater.app and its mac-updater CLI.
+          The DMG provides drag-and-drop installation with an Applications shortcut.
+          SHA256SUMS contains the checksums of the downloadable ZIP and DMG.
           See README.md for installation, usage, safety controls and known limitations.
           NOTES
       - name: Create draft with assets
@@ -60,4 +61,4 @@ jobs:
             --draft \
             --title "Mac Updater ${APP_VERSION}" \
             --notes-file dist/RELEASE-NOTES.md \
-            dist/Mac-Updater-arm64.zip dist/SHA256SUMS
+            dist/Mac-Updater-arm64.zip dist/Mac-Updater-arm64.dmg dist/SHA256SUMS

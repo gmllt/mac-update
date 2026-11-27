@@ -22,5 +22,5 @@ if [ -f scripts/AppIcon.icns ]; then cp scripts/AppIcon.icns "$APP/Contents/Reso
 codesign --force --deep --sign "${SIGN_IDENTITY:--}" "$APP"
 codesign --verify --deep --strict "$APP"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$PWD/dist/Mac-Updater-arm64.zip"
-(cd dist && shasum -a 256 Mac-Updater-arm64.zip > SHA256SUMS)
+./scripts/build-dmg.sh
 printf 'Application : %s\n' "$APP"

@@ -38,3 +38,7 @@ Le bundle n’est pas notarisé. La politique de l’entreprise reste applicable
 Exécutable natif `mac-updater` compilé en release et ajouté au bundle signé. Lien personnel installé dans `~/.local/bin/mac-updater`, sans remplacement de `update-mac`. Aide du binaire release exécutée avec succès. Vérification des codes de sortie pour aide (0), argument inconnu (64) et mise à jour sans confirmation en entrée non interactive (64).
 
 Tests supplémentaires : validation des options de consentement global, refus des options inconnues, verrou partagé et conservation des protections lors de l’autorisation globale des applications. Aucun lancement réel de `--all --yes` : les mises à jour du Mac restent à déclencher par l’utilisateur. Relancer l’interface graphique déjà ouverte pour utiliser sa nouvelle version avec verrou partagé.
+
+## Packaging DMG
+
+Image `dist/Mac-Updater-arm64.dmg` créée avec `hdiutil` : vérification d’intégrité réussie, montage temporaire en lecture seule, présence de l’application, de la CLI, du lien Applications et des instructions confirmée. Signature du bundle monté vérifiée, disque éjecté après contrôle. Empreintes SHA-256 du ZIP et du DMG vérifiées. YAML et commandes shell des workflows adaptés validés localement ; leur exécution GitHub reste à vérifier après push. Aucun logiciel installé lors de ce contrôle.

@@ -35,6 +35,7 @@ jobs:
           name: Mac-Updater-arm64-local-signed
           path: |
             dist/Mac-Updater-arm64.zip
+            dist/Mac-Updater-arm64.dmg
             dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 14

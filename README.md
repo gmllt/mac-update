@@ -13,7 +13,7 @@ cd ~/Projects/mac-updater
 open "dist/Mac Updater.app"
 ```
 
-Le script construit en release ARM64, crée le bundle, vérifie sa signature et produit `dist/Mac-Updater-arm64.zip`. Glisser l’application dans `~/Applications` pour une installation personnelle. Aucune installation automatique ni modification des applications existantes pendant la compilation. Ne pas lancer avec sudo.
+Le script construit en release ARM64, crée le bundle, vérifie sa signature et produit `dist/Mac-Updater-arm64.zip`, `dist/Mac-Updater-arm64.dmg` et leurs empreintes dans `dist/SHA256SUMS`. Glisser l’application dans `~/Applications` pour une installation personnelle. Aucune installation automatique ni modification des applications existantes pendant la compilation. Ne pas lancer avec sudo.
 
 Signature locale ad hoc par défaut. Pour une distribution professionnelle, fournir `SIGN_IDENTITY` avec l’identité Apple autorisée par l’entreprise et ajouter la notarisation selon sa politique. Le bundle local n’est pas notarisé. Aucun contournement de Gatekeeper ou MDM n’est inclus.
 
@@ -118,3 +118,13 @@ Codes de sortie : `0` succès, `1` erreur, `2` éléments exclus ou bloqués, `6
 ## GitHub Actions et releases
 
 Le dépôt de développement est [gmllt/mac-update](https://github.com/gmllt/mac-update). Les workflows valident les push/PR et préparent une release **en brouillon** sur un tag `vX.Y.Z`, avec le ZIP ARM64 et son SHA-256. Aucun logiciel de la machine n’est mis à jour par les workflows. Voir [le guide de distribution](docs/RELEASING.md) pour les commandes, les permissions et les étapes de signature/notarisation restant à configurer avant diffusion publique.
+
+
+Pour recréer uniquement le DMG à partir du bundle déjà compilé :
+
+```sh
+./scripts/build-dmg.sh
+open dist/Mac-Updater-arm64.dmg
+```
+
+Le DMG contient l’application, un raccourci vers Applications et des instructions d’installation. Copier l’application hors du disque avant de la lancer. Il est compressé et en lecture seule. La création utilise uniquement `hdiutil` et `ditto`, fournis par macOS. Le format DMG ne remplace pas la signature Developer ID ni la notarisation.
