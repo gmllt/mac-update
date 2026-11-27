@@ -52,3 +52,31 @@ Tap local préparé dans `~/Workspace/homebrew-tap`, remote `gmllt/homebrew-tap`
 Les deux dépôts GitHub sont publics. Lors du contrôle, `v1.0.0` était encore en brouillon et aucun secret Actions n’était configuré sur le projet. La configuration de `HOMEBREW_TAP_TOKEN`, le push des deux dépôts et la publication restent nécessaires pour une installation publique. Aucun tag, secret, asset ni publication distant n’a été créé ou modifié pendant cette préparation.
 
 Homebrew 7.0.17 : `--no-quarantine` absent de l’aide install ; retrait confirmé dans les sources officielles. La documentation l’explique et distingue la confiance du cask (`brew trust`) de Gatekeeper. Aucun attribut de quarantaine ou réglage Gatekeeper/MDM n’a été modifié. Aucun fichier de licence n’a été ajouté sans choix de l’auteur.
+
+## Autorisations sudo à la demande
+
+Ajout d’un mode administrateur explicite pour les casks Homebrew et mises à jour App Store sélectionnés, avec terminal privé natif, authentification PAM/Touch ID et repli par champ de mot de passe sécurisé. L’application reste utilisateur ; aucune configuration PAM, sudoers, MDM ou autre règle système n’a été modifiée.
+
+23 tests Swift et 3 tests de packaging réussis. Les tests supplémentaires couvrent le périmètre d’élévation, les exclusions sensibles, les installateurs autorisables, le maintien du code de sortie, le refus de fausses demandes, l’absence de secret de test dans les sorties et l’annulation avant action. Le terminal et les mots de passe ont été simulés sans sudo réel. La compilation Release et le packaging sont contrôlés localement ; le dialogue réel Touch ID/mot de passe n’a pas été exercé sur une installation privilégiée. Voir ADMINISTRATOR.md pour les conditions et le périmètre.
+
+## Applications Sparkle et documentation xattr
+
+Intégration native Sparkle 2.10.1 dans un helper Swift/AppKit embarqué, archive officielle épinglée par SHA-256, licence incluse dans le bundle. Les signatures des composants Sparkle sont conservées et les bundles propres à Mac Updater sont signés de l’intérieur vers l’extérieur.
+
+27 tests Swift et 3 tests Python réussis. Les nouveaux tests couvrent découverte, exclusions, doublons Homebrew, App Store, flux HTTPS, clé Ed25519, identité par chemin, revalidation avant exécution et séparation des autorisations Sparkle du mécanisme sudo.
+
+Vérifications natives : auto-test des sélecteurs de délégué, recherche sur Rectangle installé (aucune mise à jour compatible), puis recherche sur une copie temporaire de Rectangle avec version abaissée (version détectée 2.0.5, build 112). La copie a été supprimée après le contrôle ; Rectangle installé n’a pas été modifié. Aucune installation Sparkle réelle ni fermeture d’application utilisateur n’a été effectuée.
+
+Release ARM64, signatures, ZIP, DMG et empreintes vérifiés. README complété avec les commandes xattr ciblant uniquement Mac Updater ; leurs options ont été vérifiées dans l’aide locale et leur syntaxe contrôlée. Aucune commande de suppression de quarantaine n’a été exécutée sur le Mac.
+
+## Modernisation de l’interface
+
+Styles SwiftUI centralisés, surfaces sémantiques, accent bleu adaptatif, badges avec symboles et libellés, panneau de progression et journaux harmonisés. Captures natives générées pour les six pages dans les deux thèmes avec données de démonstration. Changement clair/sombre vérifié dans la même fenêtre sans reconstruction ni redémarrage ; aucun thème système global modifié. Voir DESIGN.md pour reproduire les captures.
+
+27 tests Swift et 3 tests Python réussis ; compilation Debug et Release, signature du bundle et intégrité du DMG contrôlées. La modernisation conserve les actions et la logique métier existantes.
+
+## Présentation Liquid Glass et simplification
+
+Accueil réorganisé autour des mises à jour et de l’espace libre, détails techniques dépliables, panneau de barre des menus natif. Contrôles adaptatifs avec APIs Liquid Glass disponibles à partir de macOS 26, repli natif et respect de la réduction de transparence. Compilation locale avec SDK macOS 27.2, cible macOS 14 maintenue. Les chemins de repli ont été relus ; aucun système macOS 14/15 n’est disponible localement pour un contrôle visuel sur ces versions.
+
+27 tests Swift et 3 tests Python réussis. Captures des six pages et du panneau de barre des menus en clair/sombre avec données fictives ; captures supplémentaires par le compositeur macOS pour vérifier les couches de verre. Le changement d’apparence est aussi exercé dans une même fenêtre. YAML des workflows validé ; sélection Xcode 26.3 ajoutée pour inclure les APIs récentes dans les futures publications. Aucun workflow distant déclenché.

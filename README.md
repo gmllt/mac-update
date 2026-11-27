@@ -1,108 +1,69 @@
 # Mac Updater
 
-Centralisez les mises à jour de vos logiciels et le nettoyage de vos caches dans une application macOS native, avec accès depuis la barre des menus et une commande pour tout lancer depuis le Terminal.
+**Les mises à jour de vos logiciels et un Mac plus léger, au même endroit.**
 
-**Prérequis :** Mac Apple Silicon et macOS 14 ou version ultérieure.
+Mac Updater est une application macOS native pour rechercher les mises à jour, choisir celles à installer et nettoyer les caches inutiles. Tout fonctionne localement sur votre Mac.
 
-## Installation
+- **Mettez à jour vos logiciels** individuellement ou en une seule fois.
+- **Libérez de l’espace** avec un nettoyage standard ou approfondi, confirmé avant suppression.
+- **Gardez le contrôle** avec la progression, l’historique et un accès rapide depuis la barre des menus.
+
+L’application rassemble notamment Homebrew, le Mac App Store, les applications Sparkle et vos outils de développement. Son interface suit automatiquement le thème clair ou sombre de macOS.
+
+**Mac Apple Silicon · macOS 14 ou version ultérieure**
+
+## Un aperçu
+
+| Mode clair | Mode sombre |
+| :---: | :---: |
+| ![Accueil de Mac Updater en mode clair](docs/images/dashboard-light.png) | ![Accueil de Mac Updater en mode sombre](docs/images/dashboard-dark.png) |
+
+## Installer
+
+### Télécharger le DMG
+
+**[Télécharger Mac Updater pour Apple Silicon](https://github.com/gmllt/mac-update/releases/latest/download/Mac-Updater-arm64.dmg)**
+
+1. Ouvrez le DMG téléchargé.
+2. Glissez **Mac Updater** dans **Applications**.
+3. Éjectez le disque, puis ouvrez l’application.
 
 ### Avec Homebrew
 
+Ajoutez le dépôt, autorisez son contenu, puis installez l’application :
+
 ```sh
 brew tap gmllt/tap
-brew install --cask gmllt/tap/mac-updater
-```
-
-Si Homebrew demande d’autoriser le cask après consultation de son contenu :
-
-```sh
-brew trust --cask gmllt/tap/mac-updater
+brew trust --tap gmllt/tap
 brew install --cask gmllt/tap/mac-updater
 ```
 
 L’application et la commande `mac-updater` sont installées ensemble.
 
-### Avec le DMG
+### Si macOS bloque l’ouverture
 
-Téléchargez le fichier **Mac-Updater-arm64.dmg** depuis les [versions disponibles](https://github.com/gmllt/mac-update/releases), ouvrez-le puis glissez **Mac Updater.app** dans **Applications**. Éjectez le disque avant de lancer l’application.
-
-## Fonctionnalités
-
-- Tableau de bord avec l’état des gestionnaires, les mises à jour et l’espace disque disponible.
-- Recherche des mises à jour et sélection des logiciels à mettre à jour.
-- Actions de maintenance pour vos outils de développement.
-- Nettoyage standard ou approfondi des caches, avec prévisualisation et mesure de l’espace récupéré.
-- Consultation du Brewfile global.
-- Progression des opérations, journaux en direct, historique et notifications.
-- Accès depuis la barre des menus et interface adaptée aux modes clair et sombre.
-
-Mac Updater rassemble Homebrew, le Mac App Store via mas, NPM, Go, pipx, uv, Rust, Cargo, les extensions VS Code et Claude Code. Les gestionnaires présents sur votre Mac sont détectés automatiquement.
-
-## Premiers pas
-
-1. Ouvrez **Mac Updater** et consultez le **Tableau de bord**.
-2. Dans **Mises à jour**, actualisez Homebrew si nécessaire, puis lancez la recherche.
-3. Sélectionnez les logiciels souhaités ou choisissez **Tout mettre à jour**, puis confirmez les opérations.
-4. Consultez les journaux en direct ou retrouvez les résultats dans **Historique**.
-5. Pour libérer de l’espace, ouvrez **Nettoyage**, choisissez un mode puis prévisualisez et confirmez les suppressions.
-
-Les actions de maintenance à la demande sont présentées séparément des mises à jour détectées. Les mises à jour macOS se consultent depuis l’application et s’installent dans les Réglages Système.
-
-Fermer la fenêtre laisse Mac Updater accessible dans la barre des menus. **Arrêter après l’opération** permet d’annuler la suite de la file tout en laissant l’installation courante se terminer.
-
-## Utilisation dans le Terminal
-
-Prévisualiser les opérations :
+Après avoir téléchargé l’application depuis ce projet, retirez sa quarantaine puis ouvrez-la :
 
 ```sh
-mac-updater --dry-run
+xattr -dr com.apple.quarantine "/Applications/Mac Updater.app"
+open "/Applications/Mac Updater.app"
 ```
 
-Mettre à jour tous les éléments autorisés sans confirmation interactive :
+Cette commande concerne uniquement Mac Updater. Sur un Mac professionnel, les règles de votre organisation restent applicables.
 
-```sh
-mac-updater --all --yes
-```
+## Au quotidien
 
-Inclure également les applications Homebrew et App Store pour cette exécution :
+Cliquez sur **Rechercher les mises à jour**, puis choisissez les logiciels à installer ou **Tout mettre à jour**. Pour récupérer de l’espace, ouvrez **Nettoyage** et vérifiez l’aperçu avant de confirmer.
 
-```sh
-mac-updater --all --yes --allow-applications
-```
+Retrouvez les résultats dans **Historique**. Fermer la fenêtre laisse l’application accessible dans la barre des menus.
 
-Cette option conserve les exclusions et les contrôles de sécurité. Les commandes de mise à jour ne lancent pas de nettoyage des caches.
-
-Pour afficher toutes les options :
-
-```sh
-mac-updater --help
-```
-
-## Paramètres et nettoyage
-
-Dans **Paramètres**, choisissez l’apparence, activez les notifications, configurez les exclusions et autorisez les applications dont vous souhaitez gérer les mises à jour. Si un outil installé n’est pas détecté, ajoutez son dossier au PATH supplémentaire.
-
-Le nettoyage standard entretient les caches de développement. Le mode approfondi libère davantage d’espace, mais peut nécessiter de nouveaux téléchargements et compilations lors des prochains usages. Vérifiez la prévisualisation avant de confirmer.
-
-Sur un Mac professionnel, renseignez les exclusions de votre organisation avant les premières mises à jour. Les composants sensibles disposent de protections dédiées.
-
-## Mettre à jour Mac Updater
+## Mettre à jour l’application
 
 ```sh
 brew update
 brew upgrade --cask gmllt/tap/mac-updater
 ```
 
-## Désinstallation
+Avec le DMG, téléchargez la dernière version et remplacez l’application dans **Applications**.
 
-```sh
-brew uninstall --cask gmllt/tap/mac-updater
-```
-
-Vos paramètres, votre historique et vos journaux sont conservés.
-
-## Aide
-
-En cas d’erreur, consultez **Historique** et le journal de l’opération. Vous pouvez signaler un problème dans les [issues du projet](https://github.com/gmllt/mac-update/issues).
-
-Pour contribuer ou compiler le projet, consultez la [documentation technique](docs/DEVELOPMENT.md).
+[Signaler un problème](https://github.com/gmllt/mac-update/issues) · [Contribuer au projet](docs/DEVELOPMENT.md)

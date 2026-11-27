@@ -69,20 +69,21 @@ final class Console: @unchecked Sendable {
         }
         var items: [Candidate] = []
         for manager in Manager.allCases {
-            guard environment.resolve(manager.executable) != nil else { console.write("\(manager.title) : absent\n"); continue }
+            guard environment.managerPath(manager) != nil else { console.write("\(manager.title) : absent\n"); continue }
             let start = Date()
             do {
-                let result = try await UpdateScanner().scan(manager, environment: environment, brewText: brewText, output: { console.write($0) })
+                let result = try await UpdateScanner().scan(manager, environment: environment, brewText: brewText, policy: policy, output: { console.write($0) })
                 items += result.items
+                errors += result.failures
                 console.write("\n\(manager.title) : \(result.detail)\n")
-                try record("CLI · recherche \(manager.title)", command: "Recherche \(manager.rawValue)", status: 0, start: start)
+                try record("CLI · recherche \(manager.title)", command: "Recherche \(manager.rawValue)", status: result.failures == 0 ? 0 : 1, start: start)
             } catch {
                 errors += 1; console.write("\nÉchec recherche \(manager.title) : \(error)\n")
                 try record("CLI · recherche \(manager.title)", command: "Recherche \(manager.rawValue)", status: 1, start: start)
                 if (error as NSError).code == 124 { return 1 }
             }
         }
-        if options.allowApplications { policy.approvedApplications.formUnion(items.filter { $0.kind == "cask" || $0.manager == .mas }.map(\.id)) }
+        if options.allowApplications { policy.approvedApplications.formUnion(items.filter { $0.kind == "cask" || $0.manager == .mas || $0.manager == .sparkle }.map(\.id)) }
         var plan: [Candidate] = []
         for item in items {
             if item.manager == .macOS { console.write("macOS · consultation : \(item.name)\n"); continue }
@@ -98,13 +99,14 @@ final class Console: @unchecked Sendable {
         for (index, item) in plan.enumerated() {
             let start = Date()
             console.write("\n[\(index + 1)/\(plan.count)] \(item.name)\n")
-            if let reason = await Preflight.validate(item, policy: policy, environment: environment) {
+            if let reason = await Preflight.validate(item, policy: policy, environment: environment, allowSudo: options.allowSudo) {
                 blocked += 1; console.write("BLOQUÉ : \(reason)\n")
                 try record("CLI · \(item.name)", command: "Précontrôle", status: 125, start: start)
                 continue
             }
-            let command = item.command!
-            let result = await runner.run(command, environment: environment, output: { console.write($0) })
+            let command = options.allowSudo ? AdministratorExecution.command(for: item, environment: environment)! : item.command!
+            let executionEnvironment = options.allowSudo ? AdministratorExecution.environment(for: item, base: environment) : environment
+            let result = await runner.run(command, environment: executionEnvironment, output: { console.write($0) })
             try record("CLI · \(item.name)", command: command.display, status: result.status, start: start)
             console.write("\n\(result.succeeded ? "OK" : "ÉCHEC") · code \(result.status)\n")
             if !result.succeeded { errors += 1; console.write(result.stderr + "\n") }

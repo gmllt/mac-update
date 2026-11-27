@@ -13,7 +13,7 @@ public struct SafetyPolicy: Sendable {
         if protected(item.name) { return "Composant sensible ou exclusion : gestion réservée à l’administrateur." }
         if item.manager == .macOS { return "Consultation uniquement. Utiliser Réglages Système." }
         if item.command == nil { return item.note.isEmpty ? "Action indisponible." : item.note }
-        if (item.kind == "cask" || item.manager == .mas) && !approvedApplications.contains(item.id) {
+        if (item.kind == "cask" || item.manager == .mas || item.manager == .sparkle) && !approvedApplications.contains(item.id) {
             return "Application à autoriser dans Paramètres après vérification de sa gestion par l’entreprise. Identifiant : \(item.id)"
         }
         return nil

@@ -1,7 +1,14 @@
 import Foundation
 public enum Preflight {
-    public static func validate(_ item: Candidate, policy: SafetyPolicy, environment: ToolEnvironment) async -> String? {
+    public static func validate(_ item: Candidate, policy: SafetyPolicy, environment: ToolEnvironment, allowSudo: Bool = false) async -> String? {
         if let reason = policy.reason(item) { return reason }
+        if item.manager == .mas && !allowSudo { return "Activez les autorisations administrateur pour les mises à jour App Store." }
+        if item.manager == .sparkle {
+            guard let path = item.applicationPath, let bridge = SparkleSupport.bridge(environment: environment), item.command?.executable == bridge, item.command?.arguments == ["--install", path],
+                  let app = SparkleSupport.applications(roots: [URL(fileURLWithPath: path).deletingLastPathComponent()], policy: policy).first(where: { $0.url.path == path }), app.name == item.name else { return "Application Sparkle déplacée ou non vérifiable ; relancer la recherche." }
+            if !allowSudo && (!FileManager.default.isWritableFile(atPath: path) || !FileManager.default.isWritableFile(atPath: URL(fileURLWithPath: path).deletingLastPathComponent().path)) { return "Cette application nécessite une autorisation administrateur." }
+            return nil
+        }
         guard item.manager == .brew else { return nil }
         let runner = CommandRunner()
         if item.kind == "formula" {
@@ -12,13 +19,14 @@ public enum Preflight {
         if item.kind == "cask" {
             let result = await runner.run(Command("brew", ["info", "--json=v2", "--cask", item.name]), environment: environment)
             guard result.succeeded, let data = result.stdout.data(using: .utf8), let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let cask = (json["casks"] as? [[String: Any]])?.first, let artifacts = cask["artifacts"] as? [[String: Any]] else { return "Métadonnées du cask non vérifiables." }
-            let permitted: Set<String> = ["app", "font", "binary", "manpage", "completion", "zap"]
+            var permitted: Set<String> = ["app", "font", "binary", "manpage", "completion", "zap"]
+            if allowSudo { permitted.formUnion(["pkg", "uninstall"]) }
             if artifacts.isEmpty || artifacts.contains(where: { !Set($0.keys).isSubset(of: permitted) }) { return "Cask avec installateur ou scripts : utiliser le canal de l’entreprise." }
             for artifact in artifacts {
                 if let apps = artifact["app"] as? [String] {
                     for app in apps {
                         let path = "/Applications/" + URL(fileURLWithPath: app).lastPathComponent
-                        if let attrs = try? FileManager.default.attributesOfItem(atPath: path), (attrs[.ownerAccountID] as? NSNumber)?.intValue == 0 { return "Application détenue par root : gestion réservée à l’administrateur." }
+                        if !allowSudo, let attrs = try? FileManager.default.attributesOfItem(atPath: path), (attrs[.ownerAccountID] as? NSNumber)?.intValue == 0 { return "Application détenue par root : gestion réservée à l’administrateur." }
                     }
                 }
             }

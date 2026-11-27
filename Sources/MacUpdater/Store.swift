@@ -26,6 +26,7 @@ import MacUpdaterCore
     @Published var pending: [Candidate] = []
     @Published var confirmUpdates = false
     @Published var confirmCleanup = false
+    @AppStorage("allowSudo") var allowSudo = false
     @AppStorage("additionalPATH") var additionalPATH = ""
     @AppStorage("approvedApplications") var approvedText = ""
     @AppStorage("exclusions") var exclusionsText = ""
@@ -54,7 +55,7 @@ import MacUpdaterCore
     func lines(_ text: String) -> [String] { text.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
     func detect() {
         managers = Manager.allCases.map { manager in
-            let path = environment.resolve(manager.executable)
+            let path = environment.managerPath(manager)
             return ManagerState(manager, path: path, detail: path == nil ? "Non installé / hors PATH" : "Détecté · recherche à effectuer")
         }
         brewURL = environment.brewfile
@@ -82,11 +83,11 @@ import MacUpdaterCore
         if log.count > 150_000 { log = String(log.suffix(120_000)) }
         do { try sessionHandle?.write(contentsOf: Data(text.utf8)) } catch { self.error = "Écriture du journal : \(error.localizedDescription)" }
     }
-    func stream(_ command: Command) async -> CommandResult {
+    func stream(_ command: Command, executionEnvironment: ToolEnvironment? = nil) async -> CommandResult {
         append("\n> \(command.display)\n")
         let (events, continuation) = AsyncStream<String>.makeStream()
         let consumer = Task { for await text in events { self.append(text) } }
-        let result = await runner.run(command, environment: environment) { text in continuation.yield(text) }
+        let result = await runner.run(command, environment: executionEnvironment ?? environment) { text in continuation.yield(text) }
         continuation.finish()
         await consumer.value
         if result.timedOut { stopRequested = true }
@@ -114,7 +115,7 @@ import MacUpdaterCore
         let (events, continuation) = AsyncStream<String>.makeStream()
         let consumer = Task { for await text in events { self.append(text) } }
         do {
-            let result = try await UpdateScanner().scan(manager, environment: environment, brewText: brewText) { text in continuation.yield(text) }
+            let result = try await UpdateScanner().scan(manager, environment: environment, brewText: brewText, policy: policy) { text in continuation.yield(text) }
             continuation.finish(); await consumer.value
             return result
         } catch {
@@ -136,8 +137,9 @@ import MacUpdaterCore
             do {
                 let result = try await scanManager(state.manager)
                 items += result.items
+                failures += result.failures
                 if let index = managers.firstIndex(where: { $0.manager == state.manager }) { managers[index].detail = result.detail }
-                record(title: current, command: "Recherche \(state.manager.rawValue)", status: 0, start: start)
+                record(title: current, command: "Recherche \(state.manager.rawValue)", status: result.failures == 0 ? 0 : 1, start: start)
             } catch {
                 failures += 1; append("\nErreur : \(error)\n")
                 if let index = managers.firstIndex(where: { $0.manager == state.manager }) { managers[index].detail = "Échec de recherche · voir journal" }
@@ -160,15 +162,17 @@ import MacUpdaterCore
         for item in queue {
             if stopRequested { break }
             let start = Date(); current = item.name; statuses[item.id] = "Vérification"
-            if let reason = await Preflight.validate(item, policy: policy, environment: environment) {
+            if let reason = await Preflight.validate(item, policy: policy, environment: environment, allowSudo: allowSudo) {
                 failures += 1; statuses[item.id] = "Bloqué"; append("\n\(item.name) : \(reason)\n")
                 record(title: item.name, command: "Précontrôle", status: 125, start: start)
             } else if let command = item.command {
                 statuses[item.id] = "En cours"
-                let result = await stream(command)
+                let executionEnvironment = allowSudo ? AdministratorExecution.environment(for: item, base: environment) : environment
+                let actualCommand = allowSudo ? AdministratorExecution.command(for: item, environment: environment) ?? command : command
+                let result = await stream(actualCommand, executionEnvironment: executionEnvironment)
                 statuses[item.id] = result.succeeded ? "Terminé" : "Échec"
                 if result.succeeded { selected.remove(item.id) } else { failures += 1 }
-                record(title: item.name, command: command.display, status: result.status, start: start)
+                record(title: item.name, command: actualCommand.display, status: result.status, start: start)
             }
             completed += 1
         }

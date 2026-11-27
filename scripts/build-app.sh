@@ -18,10 +18,22 @@ if [ -n "${APP_VERSION:-}" ]; then
   /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $APP_VERSION" "$APP/Contents/Info.plist"
   /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $APP_VERSION" "$APP/Contents/Info.plist"
 fi
+./scripts/prepare-sparkle.sh
+HELPER="$APP/Contents/Helpers/MacUpdaterSparkle.app"
+mkdir -p "$HELPER/Contents/MacOS" "$HELPER/Contents/Frameworks" "$APP/Contents/Resources/Licenses"
+cp packaging/sparkle/Info.plist "$HELPER/Contents/Info.plist"
+ditto .build/sparkle-sdk/Sparkle.framework "$HELPER/Contents/Frameworks/Sparkle.framework"
+cp .build/sparkle-sdk/LICENSE "$APP/Contents/Resources/Licenses/Sparkle-LICENSE.txt"
+swiftc -swift-version 5 -O -target arm64-apple-macos14.0 \
+  -F .build/sparkle-sdk -framework Sparkle \
+  -Xlinker -rpath -Xlinker @executable_path/../Frameworks \
+  packaging/sparkle/SparkleBridge.swift -o "$HELPER/Contents/MacOS/mac-updater-sparkle"
+codesign --force --sign "${SIGN_IDENTITY:--}" "$HELPER"
+"$HELPER/Contents/MacOS/mac-updater-sparkle" --self-test
 if [ -f scripts/AppIcon.icns ]; then cp scripts/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"; fi
 codesign --force --sign "${SIGN_IDENTITY:--}" "$APP/Contents/MacOS/mac-updater"
 codesign --verify --strict "$APP/Contents/MacOS/mac-updater"
-codesign --force --deep --sign "${SIGN_IDENTITY:--}" "$APP"
+codesign --force --sign "${SIGN_IDENTITY:--}" "$APP"
 codesign --verify --deep --strict "$APP"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$PWD/dist/Mac-Updater-arm64.zip"
 ./scripts/build-dmg.sh

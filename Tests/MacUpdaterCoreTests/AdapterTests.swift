@@ -56,6 +56,7 @@ struct AdapterTests {
         try fixture("brew", output: #"{"casks":[{"artifacts":[{"pkg":["installer.pkg"]}]}]}"#, directory: dir)
         let cask = Candidate(.brew, "example", kind: "cask", command: Command("brew", ["upgrade", "--cask", "example"]))
         #expect(await Preflight.validate(cask, policy: SafetyPolicy(approvedApplications: [cask.id]), environment: env) != nil)
+        #expect(await Preflight.validate(cask, policy: SafetyPolicy(approvedApplications: [cask.id]), environment: env, allowSudo: true) == nil)
         try fixture("brew", output: #"{"casks":[{"artifacts":[{"app":["MacUpdaterFixtureNeverInstalled.app"]}]}]}"#, directory: dir)
         #expect(await Preflight.validate(cask, policy: SafetyPolicy(approvedApplications: [cask.id]), environment: env) == nil)
     }

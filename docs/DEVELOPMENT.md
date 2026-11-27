@@ -13,6 +13,8 @@ python3 -m unittest discover -s Tests/Packaging -v
 open "dist/Mac Updater.app"
 ```
 
+Le packaging prépare aussi le framework natif Sparkle, épinglé par version et SHA-256, et compile son helper Swift. Ce téléchargement intervient à la compilation, pas lors du lancement chez l’utilisateur.
+
 Les livrables sont créés dans `dist/`, exclu du dépôt. Pour installer la CLI depuis le bundle local :
 
 ```sh
@@ -33,3 +35,7 @@ Les livrables sont créés dans `dist/`, exclu du dépôt. Pour installer la CLI
 - [Commandes et références officielles](COMMANDS.md)
 - [Compilation, distribution et Homebrew](RELEASING.md)
 - [Validation locale](VALIDATION.md)
+- [Autorisations administrateur](ADMINISTRATOR.md)
+
+- [Intégration Sparkle](SPARKLE.md)
+- [Composants tiers](THIRD_PARTY.md)

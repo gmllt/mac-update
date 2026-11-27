@@ -14,11 +14,26 @@ public struct ToolEnvironment: Sendable {
         env["HOMEBREW_NO_ENV_HINTS"] = "1"; env["HOMEBREW_NO_ANALYTICS"] = "1"
         env["CI"] = "1"; env["NONINTERACTIVE"] = "1"; env["GIT_TERMINAL_PROMPT"] = "0"
         env["SUDO_ASKPASS"] = "/usr/bin/false"
+        env["HOMEBREW_NO_SUDO"] = "1"
         self.values = env
+    }
+    private init(values: [String: String]) { self.values = values }
+    public func withAdministratorPrompt(operation: String) -> ToolEnvironment {
+        var env = values
+        env.removeValue(forKey: "SUDO_ASKPASS")
+        env["SUDO_PROMPT"] = InteractiveCommandRunner.promptMarker
+        env["MAC_UPDATER_OPERATION"] = operation
+        env.removeValue(forKey: "HOMEBREW_NO_SUDO")
+        env.removeValue(forKey: "NONINTERACTIVE")
+        env.removeValue(forKey: "CI")
+        return ToolEnvironment(values: env)
     }
     public func resolve(_ name: String) -> String? {
         if name.hasPrefix("/") { return FileManager.default.isExecutableFile(atPath: name) ? name : nil }
         return (values["PATH"] ?? "").split(separator: ":").map { "\($0)/\(name)" }.first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+    public func managerPath(_ manager: Manager) -> String? {
+        manager == .sparkle ? SparkleSupport.bridge(environment: self) : resolve(manager.executable)
     }
     public var brewfile: URL? {
         let home = values["HOME"] ?? ""

@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Manager: String, Codable, CaseIterable, Identifiable, Sendable {
-    case brew, mas, npm, go, pipx, uv, rustup, cargo, vscode, claude, macOS
+    case brew, mas, npm, go, pipx, uv, rustup, cargo, vscode, claude, sparkle, macOS
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -15,6 +15,7 @@ public enum Manager: String, Codable, CaseIterable, Identifiable, Sendable {
         case .cargo: return "Cargo"
         case .vscode: return "VS Code"
         case .claude: return "Claude Code"
+        case .sparkle: return "Sparkle"
         case .macOS: return "macOS"
         }
     }
@@ -22,6 +23,7 @@ public enum Manager: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .cargo: return "cargo-install-update"
         case .vscode: return "code"
+        case .sparkle: return "mac-updater-sparkle"
         case .macOS: return "softwareupdate"
         default: return rawValue
         }
@@ -45,9 +47,10 @@ public struct Candidate: Identifiable, Hashable, Sendable {
     public let command: Command?
     public let note: String
     public let maintenance: Bool
-    public var id: String { "\(manager.rawValue):\(kind):\(name)" }
-    public init(_ manager: Manager, _ name: String, current: String = "", latest: String = "", kind: String = "", command: Command? = nil, note: String = "", maintenance: Bool = false) {
-        self.manager = manager; self.name = name; self.current = current; self.latest = latest; self.kind = kind; self.command = command; self.note = note; self.maintenance = maintenance
+    public let applicationPath: String?
+    public var id: String { "\(manager.rawValue):\(kind):\(applicationPath ?? name)" }
+    public init(_ manager: Manager, _ name: String, current: String = "", latest: String = "", kind: String = "", command: Command? = nil, note: String = "", maintenance: Bool = false, applicationPath: String? = nil) {
+        self.manager = manager; self.name = name; self.current = current; self.latest = latest; self.kind = kind; self.command = command; self.note = note; self.maintenance = maintenance; self.applicationPath = applicationPath
     }
 }
 public struct ManagerState: Identifiable, Sendable {

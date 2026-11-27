@@ -2,11 +2,13 @@ import Foundation
 public struct ScanResult: Sendable {
     public let items: [Candidate]
     public let detail: String
+    public let failures: Int
+    public init(items: [Candidate], detail: String, failures: Int = 0) { self.items = items; self.detail = detail; self.failures = failures }
 }
 public struct UpdateScanner: Sendable {
     public let runner: CommandRunner
     public init(runner: CommandRunner = CommandRunner()) { self.runner = runner }
-    public func scan(_ manager: Manager, environment: ToolEnvironment, brewText: String, output: @escaping @Sendable (String) -> Void) async throws -> ScanResult {
+    public func scan(_ manager: Manager, environment: ToolEnvironment, brewText: String, policy: SafetyPolicy = SafetyPolicy(), output: @escaping @Sendable (String) -> Void) async throws -> ScanResult {
         func run(_ args: [String], accepted: Set<Int32> = [0]) async throws -> String {
             let command = Command(manager.executable, args)
             output("\n> \(command.display)\n")
@@ -72,6 +74,8 @@ public struct UpdateScanner: Sendable {
             if !resolved.contains("/Caskroom/") && !resolved.contains("/Cellar/") {
                 items = [Candidate(.claude, "Claude Code", current: text.trimmingCharacters(in: .whitespacesAndNewlines), kind: "natif", command: Command("claude", ["update"], timeout: 900), note: "Version distante non comparée.", maintenance: true)]
             } else { return ScanResult(items: [], detail: "Installation Homebrew : utiliser le cask claude-code.") }
+        case .sparkle:
+            return try await SparkleSupport.scan(environment: environment, policy: policy, output: output)
         case .macOS:
             let text = try await run(["--list"])
             items = text.split(separator: "\n").filter { $0.contains("Label:") }.map { Candidate(.macOS, String($0).replacingOccurrences(of: "* Label: ", with: "").trimmingCharacters(in: .whitespaces), kind: "système", note: "Installation manuelle dans Réglages Système") }

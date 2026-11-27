@@ -6,9 +6,11 @@ public struct CLIOptions: Equatable {
     public var refresh = true
     public var allowApplications = false
     public var help = false
+    public var allowSudo = false
     public init(arguments: [String]) throws {
         for argument in arguments {
             switch argument {
+            case "--allow-sudo": allowSudo = true
             case "--all": all = true
             case "--yes", "-y": yes = true
             case "--dry-run": dryRun = true
@@ -21,18 +23,19 @@ public struct CLIOptions: Equatable {
         if !help && !all && !dryRun { throw NSError(domain: "MacUpdaterCLI", code: 64, userInfo: [NSLocalizedDescriptionKey: "Utiliser --all pour mettre à jour, ou --dry-run pour prévisualiser."]) }
     }
     public static let usage = """
-    Usage : mac-updater --all [--yes] [--allow-applications] [--no-refresh]
-            mac-updater --dry-run [--allow-applications] [--no-refresh]
+    Usage : mac-updater --all [--yes] [--allow-applications] [--allow-sudo] [--no-refresh]
+            mac-updater --dry-run [--allow-applications] [--allow-sudo] [--no-refresh]
 
       --all                 Mettre à jour tous les éléments autorisés, maintenance comprise.
       --yes, -y             Confirmer toutes les installations sans interaction.
       --dry-run             Rechercher et afficher le plan, sans installation.
-      --allow-applications  Autoriser pour cette exécution les casks et apps App Store
+      --allow-applications  Autoriser les applications Homebrew, App Store et Sparkle
                             non sensibles ; les autres précontrôles restent actifs.
+      --allow-sudo          Autoriser les demandes sudo ciblées (Touch ID ou mot de passe).
       --no-refresh          Ne pas actualiser les index Homebrew/taps.
       --help, -h            Afficher cette aide.
 
-    macOS reste en consultation. Aucun nettoyage de cache. Jamais de sudo.
+    macOS reste en consultation. Aucun nettoyage de cache. Sudo ciblé uniquement avec --allow-sudo.
     Codes : 0 succès, 1 erreur, 2 éléments bloqués, 64 arguments invalides,
             75 autre opération en cours, 126 root interdit.
     """

@@ -17,7 +17,10 @@ private final class Capture: @unchecked Sendable {
 public struct CommandRunner: Sendable {
     public init() {}
     public func run(_ command: Command, environment: ToolEnvironment, output: @escaping @Sendable (String) -> Void = { _ in }) async -> CommandResult {
-        await withCheckedContinuation { continuation in
+        if environment.values["SUDO_PROMPT"] == InteractiveCommandRunner.promptMarker {
+            return await InteractiveCommandRunner().run(command, environment: environment, output: output)
+        }
+        return await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 guard getuid() != 0 else { continuation.resume(returning: CommandResult(status: 126, stdout: "", stderr: "Exécution root interdite.", timedOut: false)); return }
                 guard let path = environment.resolve(command.executable) else { continuation.resume(returning: CommandResult(status: 127, stdout: "", stderr: "Commande absente : \(command.executable)", timedOut: false)); return }

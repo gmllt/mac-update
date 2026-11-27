@@ -17,7 +17,8 @@ Le script compile en Release ARM64, signe explicitement la CLI imbriquée, signe
 
 ```sh
 codesign --force --sign - "dist/Mac Updater.app/Contents/MacOS/mac-updater"
-codesign --force --deep --sign - "dist/Mac Updater.app"
+codesign --force --sign - "dist/Mac Updater.app/Contents/Helpers/MacUpdaterSparkle.app"
+codesign --force --sign - "dist/Mac Updater.app"
 codesign --verify --deep --strict "dist/Mac Updater.app"
 ```
 
@@ -36,7 +37,7 @@ ditto -c -k --sequesterRsrc --keepParent "dist/Mac Updater.app" "dist/Mac-Update
 shasum -a 256 dist/Mac-Updater-arm64.zip dist/Mac-Updater-arm64.dmg
 ```
 
-Le ZIP et le DMG doivent être créés **après** la signature. Les empreintes sont calculées sur les conteneurs finaux, pas sur l’exécutable. Le DMG est compressé et en lecture seule, avec l’application, un raccourci Applications et des instructions ; il ne lance aucun installateur. `./scripts/build-dmg.sh` peut le recréer depuis le bundle existant.
+Les composants Sparkle signés en amont sont conservés ; le helper puis le bundle parent sont signés de l’intérieur vers l’extérieur. Utiliser le script complet pour inclure tous les composants. Le ZIP et le DMG doivent être créés **après** la signature. Les empreintes sont calculées sur les conteneurs finaux, pas sur l’exécutable. Le DMG est compressé et en lecture seule, avec l’application, un raccourci Applications et des instructions ; il ne lance aucun installateur. `./scripts/build-dmg.sh` peut le recréer depuis le bundle existant.
 
 Ne pas réutiliser le checksum d’une compilation locale pour un ZIP compilé sur GitHub : les octets peuvent différer. Le workflow calcule lui-même celui de son artefact.
 

@@ -1,0 +1,27 @@
+import Foundation
+
+public enum AdministratorExecution {
+    public static func environment(for item: Candidate, base: ToolEnvironment) -> ToolEnvironment {
+        guard supports(item) else { return base }
+        return base.withAdministratorPrompt(operation: item.name)
+    }
+    public static func supports(_ item: Candidate) -> Bool {
+        guard let command = item.command else { return false }
+        if item.manager == .brew {
+            return item.kind == "cask" && command.executable == "brew" && command.arguments == ["upgrade", "--cask", item.name]
+        }
+        if item.manager == .mas {
+            return command.executable == "mas" && command.arguments.count == 2 && command.arguments[0] == "upgrade" && command.arguments[1].range(of: #"^[0-9]+$"#, options: .regularExpression) != nil
+        }
+        return false
+    }
+    public static func command(for item: Candidate, environment: ToolEnvironment) -> Command? {
+        if item.manager == .sparkle, let path = item.applicationPath, let bridge = SparkleSupport.bridge(environment: environment), item.command?.executable == bridge, item.command?.arguments == ["--install", path] {
+            return Command(bridge, ["--install", path, "--allow-admin"], timeout: item.command!.timeout)
+        }
+        guard supports(item), let command = item.command else { return item.command }
+        // Never run brew as root. It delegates its privileged filesystem/install actions to sudo.
+        guard item.manager == .mas, let path = environment.resolve("mas") else { return command }
+        return Command("/usr/bin/sudo", ["--", path] + command.arguments, timeout: command.timeout)
+    }
+}

@@ -17,12 +17,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main struct MacUpdaterApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @StateObject private var store = AppStore()
+    init() {
+        #if DEBUG
+        if let index = CommandLine.arguments.firstIndex(of: "--render-ui-previews"), CommandLine.arguments.count > index + 1 {
+            MainActor.assumeIsolated { DesignPreviewRenderer.render(to: URL(fileURLWithPath: CommandLine.arguments[index + 1])) }
+            exit(0)
+        }
+        #endif
+    }
     var body: some Scene {
         Window("Mac Updater", id: "main") {
             MainView().environmentObject(store)
-                .preferredColorScheme(store.appearance == "dark" ? .dark : store.appearance == "light" ? .light : nil)
+                .preferredColorScheme(AppDesign.scheme(store.appearance))
                 .onAppear { AppRuntime.store = store }
-        }.defaultSize(width: 1080, height: 760)
+        }.defaultSize(width: 1120, height: 800)
         .commands {
             CommandGroup(after: .newItem) {
                 Button("Rechercher les mises à jour") { Task { await store.scan() } }.keyboardShortcut("r").disabled(store.busy)
@@ -30,18 +38,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         MenuBarExtra("Mac Updater", systemImage: "arrow.triangle.2.circlepath.circle") {
             MenuContent().environmentObject(store)
-        }
+                .preferredColorScheme(AppDesign.scheme(store.appearance))
+        }.menuBarExtraStyle(.window)
     }
 }
 struct MenuContent: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.openWindow) var openWindow
+    private func openApp() { openWindow(id: "main"); NSApp.activate(ignoringOtherApps: true) }
     var body: some View {
-        Text(store.busy ? store.current : "\(store.updatesCount) mise(s) à jour détectée(s)")
-        Button("Ouvrir Mac Updater") { openWindow(id: "main"); NSApp.activate(ignoringOtherApps: true) }
-        Button("Rechercher") { Task { await store.scan() } }.disabled(store.busy)
-        Button("Tout mettre à jour…") { openWindow(id: "main"); NSApp.activate(ignoringOtherApps: true); store.prepareUpdates(all: true) }.disabled(store.busy || store.updatable.isEmpty)
-        Divider()
-        Button("Quitter") { NSApp.terminate(nil) }
+        VStack(alignment: .leading, spacing: 18) {
+            HStack(spacing: 10) {
+                BrandMark(size: 34)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Mac Updater").font(.headline)
+                    Text(store.busy ? "On s’en occupe…" : "Votre Mac, simplement.").font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button { openApp() } label: { Image(systemName: "arrow.up.right") }.buttonStyle(.plain).help("Ouvrir Mac Updater").accessibilityLabel("Ouvrir Mac Updater")
+            }
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Label("Mises à jour", systemImage: "arrow.down.app").foregroundStyle(.secondary)
+                    Spacer()
+                    Text(store.lastScan == nil ? "À rechercher" : "\(store.updatesCount)").font(.headline).monospacedDigit()
+                }
+                Divider()
+                HStack {
+                    Label("Espace libre", systemImage: "internaldrive").foregroundStyle(.secondary)
+                    Spacer()
+                    Text(bytes(store.diskFree)).font(.headline).monospacedDigit()
+                }
+            }.font(.callout).padding(16).softCard()
+            if store.busy {
+                Text(store.current).font(.callout).lineLimit(2)
+                ProgressView(value: store.progress).tint(AppDesign.accent)
+            }
+            VStack(spacing: 8) {
+                Button { Task { await store.scan() } } label: {
+                    Label("Rechercher les mises à jour", systemImage: "arrow.clockwise").frame(maxWidth: .infinity).padding(.vertical, 4)
+                }.primaryAction().controlSize(.large).disabled(store.busy)
+                Button { openApp(); store.prepareUpdates(all: true) } label: {
+                    Text("Tout mettre à jour…").frame(maxWidth: .infinity).padding(.vertical, 3)
+                }.secondaryAction().controlSize(.large).disabled(store.busy || store.updatable.isEmpty)
+            }
+            if let date = store.lastScan {
+                Text("Dernière recherche : \(date.formatted(date: .abbreviated, time: .shortened))").font(.caption).foregroundStyle(.secondary)
+            }
+            HStack {
+                Button("Ouvrir l’application") { openApp() }.buttonStyle(.plain)
+                Spacer()
+                Button("Quitter") { NSApp.terminate(nil) }.buttonStyle(.plain)
+            }.font(.caption).foregroundStyle(.secondary)
+        }.padding(20).frame(width: 340).tint(AppDesign.accent).floatingGlass()
     }
 }
