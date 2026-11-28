@@ -33,7 +33,8 @@ public struct ToolEnvironment: Sendable {
         return (values["PATH"] ?? "").split(separator: ":").map { "\($0)/\(name)" }.first { FileManager.default.isExecutableFile(atPath: $0) }
     }
     public func managerPath(_ manager: Manager) -> String? {
-        manager == .sparkle ? SparkleSupport.bridge(environment: self) : resolve(manager.executable)
+        if manager == .intellij { return JetBrainsPlugins.installations(environment: self).first?.launcher }
+        return manager == .sparkle ? SparkleSupport.bridge(environment: self) : resolve(manager.executable)
     }
     public var brewfile: URL? {
         let home = values["HOME"] ?? ""

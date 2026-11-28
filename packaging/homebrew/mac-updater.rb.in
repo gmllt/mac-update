@@ -2,19 +2,20 @@ cask "mac-updater" do
   version "@VERSION@"
   sha256 "@SHA256@"
 
-  url "https://github.com/gmllt/mac-update/releases/download/v#{version}/Mac-Updater-arm64.zip"
-  name "Mac Updater"
+  url "https://github.com/gmllt/mac-update/releases/download/v#{version}/Upmantle-arm64.zip"
+  name "Upmantle"
   desc "Native software updater and development cache manager"
   homepage "https://github.com/gmllt/mac-update"
 
   depends_on arch: :arm64
   depends_on macos: :sonoma
 
-  app "Mac Updater.app"
-  binary "#{appdir}/Mac Updater.app/Contents/MacOS/mac-updater"
+  app "Upmantle.app"
+  binary "#{appdir}/Upmantle.app/Contents/MacOS/upmantle"
+  binary "#{appdir}/Upmantle.app/Contents/MacOS/upmantle", target: "mac-updater"
 
   caveats <<~EOS
-    Mac Updater is signed ad hoc and is not notarized by Apple.
+    Upmantle is signed ad hoc and is not notarized by Apple.
     Gatekeeper or your organization's policy may prevent it from opening.
     This tap does not disable quarantine or modify macOS security settings.
   EOS

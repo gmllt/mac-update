@@ -1,14 +1,14 @@
-# Mac Updater
+# Upmantle
 
-**Les mises à jour de vos logiciels et un Mac plus léger, au même endroit.**
+**Votre Mac, simplement à jour.**
 
-Mac Updater est une application macOS native pour rechercher les mises à jour, choisir celles à installer et nettoyer les caches inutiles. Tout fonctionne localement sur votre Mac.
+Upmantle est une application macOS native pour rechercher les mises à jour, choisir celles à installer et nettoyer les caches inutiles. Tout fonctionne localement sur votre Mac.
 
 - **Mettez à jour vos logiciels** individuellement ou en une seule fois.
 - **Libérez de l’espace** avec un nettoyage standard ou approfondi, confirmé avant suppression.
 - **Gardez le contrôle** avec la progression, l’historique et un accès rapide depuis la barre des menus.
 
-L’application rassemble notamment Homebrew, le Mac App Store, les applications Sparkle et vos outils de développement. Son interface suit automatiquement le thème clair ou sombre de macOS.
+L’application rassemble notamment Homebrew, le Mac App Store, les applications Sparkle, les extensions VS Code et IntelliJ, les mises à jour macOS et vos outils de développement. Son interface suit automatiquement le thème clair ou sombre de macOS.
 
 **Mac Apple Silicon · macOS 14 ou version ultérieure**
 
@@ -16,16 +16,16 @@ L’application rassemble notamment Homebrew, le Mac App Store, les applications
 
 | Mode clair | Mode sombre |
 | :---: | :---: |
-| ![Accueil de Mac Updater en mode clair](docs/images/dashboard-light.png) | ![Accueil de Mac Updater en mode sombre](docs/images/dashboard-dark.png) |
+| ![Accueil d’Upmantle en mode clair](docs/images/dashboard-light.png) | ![Accueil d’Upmantle en mode sombre](docs/images/dashboard-dark.png) |
 
 ## Installer
 
 ### Télécharger le DMG
 
-**[Télécharger Mac Updater pour Apple Silicon](https://github.com/gmllt/mac-update/releases/latest/download/Mac-Updater-arm64.dmg)**
+**[Télécharger Upmantle pour Apple Silicon](https://github.com/gmllt/mac-update/releases/latest/download/Upmantle-arm64.dmg)**
 
 1. Ouvrez le DMG téléchargé.
-2. Glissez **Mac Updater** dans **Applications**.
+2. Glissez **Upmantle** dans **Applications**.
 3. Éjectez le disque, puis ouvrez l’application.
 
 ### Avec Homebrew
@@ -38,22 +38,24 @@ brew trust --tap gmllt/tap
 brew install --cask gmllt/tap/mac-updater
 ```
 
-L’application et la commande `mac-updater` sont installées ensemble.
+L’application et la commande `upmantle` sont installées ensemble. Le cask conserve le nom `mac-updater` pendant la transition.
 
 ### Si macOS bloque l’ouverture
 
 Après avoir téléchargé l’application depuis ce projet, retirez sa quarantaine puis ouvrez-la :
 
 ```sh
-xattr -dr com.apple.quarantine "/Applications/Mac Updater.app"
-open "/Applications/Mac Updater.app"
+xattr -dr com.apple.quarantine "/Applications/Upmantle.app"
+open "/Applications/Upmantle.app"
 ```
 
-Cette commande concerne uniquement Mac Updater. Sur un Mac professionnel, les règles de votre organisation restent applicables.
+Cette commande concerne uniquement Upmantle. Sur un Mac professionnel, les règles de votre organisation restent applicables.
 
 ## Au quotidien
 
 Cliquez sur **Rechercher les mises à jour**, puis choisissez les logiciels à installer ou **Tout mettre à jour**. Pour récupérer de l’espace, ouvrez **Nettoyage** et vérifiez l’aperçu avant de confirmer.
+
+Pour les mises à jour Apple, autorisez l’authentification dans **Paramètres** ; le redémarrage automatique reste un choix explicite. Fermez IntelliJ avant de lancer la mise à jour de ses plugins : les changements s’appliqueront au prochain lancement.
 
 Retrouvez les résultats dans **Historique**. Fermer la fenêtre laisse l’application accessible dans la barre des menus.
 

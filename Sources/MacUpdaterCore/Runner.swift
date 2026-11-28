@@ -17,9 +17,22 @@ private final class Capture: @unchecked Sendable {
 public struct CommandRunner: Sendable {
     public init() {}
     public func run(_ command: Command, environment: ToolEnvironment, output: @escaping @Sendable (String) -> Void = { _ in }) async -> CommandResult {
+        if AppleSoftwareUpdates.isAuthenticatedCommand(command) {
+            guard environment.values["SUDO_PROMPT"] == InteractiveCommandRunner.promptMarker else {
+                return CommandResult(status: 126, stdout: "", stderr: "Autorisation Apple non activée.", timedOut: false)
+            }
+            guard let password = await AdministratorPasswordPrompt.request(operation: environment.values["MAC_UPDATER_OPERATION"] ?? "Mise à jour Apple", volumeOwner: true), !password.contains("\n"), !password.contains("\r") else {
+                return CommandResult(status: 125, stdout: "", stderr: "Authentification Apple annulée.", timedOut: false)
+            }
+            return await runProcess(command, environment: environment, input: Data((password + "\n").utf8), output: output)
+        }
         if environment.values["SUDO_PROMPT"] == InteractiveCommandRunner.promptMarker {
             return await InteractiveCommandRunner().run(command, environment: environment, output: output)
         }
+        return await runProcess(command, environment: environment, input: nil, output: output)
+    }
+    /// Input is a private pipe, never a command argument, environment variable or transcript.
+    func runProcess(_ command: Command, environment: ToolEnvironment, input: Data?, output: @escaping @Sendable (String) -> Void) async -> CommandResult {
         return await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .utility).async {
                 guard getuid() != 0 else { continuation.resume(returning: CommandResult(status: 126, stdout: "", stderr: "Exécution root interdite.", timedOut: false)); return }
@@ -28,9 +41,18 @@ public struct CommandRunner: Sendable {
                 process.executableURL = URL(fileURLWithPath: path); process.arguments = command.arguments
                 process.environment = environment.values
                 process.currentDirectoryURL = FileManager.default.homeDirectoryForCurrentUser
-                process.standardInput = FileHandle.nullDevice
+                let stdin = input == nil ? nil : Pipe()
+                process.standardInput = stdin?.fileHandleForReading ?? FileHandle.nullDevice
                 process.standardOutput = out; process.standardError = err
                 do { try process.run() } catch { continuation.resume(returning: CommandResult(status: 126, stdout: "", stderr: error.localizedDescription, timedOut: false)); return }
+                if let stdin, let input {
+                    DispatchQueue.global(qos: .utility).async {
+                        var secret = input
+                        try? stdin.fileHandleForWriting.write(contentsOf: secret)
+                        secret.resetBytes(in: secret.startIndex..<secret.endIndex)
+                        try? stdin.fileHandleForWriting.close()
+                    }
+                }
                 let captures = [Capture(), Capture()]
                 let group = DispatchGroup()
                 for (index, pipe) in [out, err].enumerated() {

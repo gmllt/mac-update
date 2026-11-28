@@ -10,8 +10,11 @@ public struct SafetyPolicy: Sendable {
         return (Self.protectedTerms + exclusions.map { $0.lowercased() }).contains { !$0.isEmpty && lower.contains($0) }
     }
     public func reason(_ item: Candidate) -> String? {
-        if protected(item.name) { return "Composant sensible ou exclusion : gestion réservée à l’administrateur." }
-        if item.manager == .macOS { return "Consultation uniquement. Utiliser Réglages Système." }
+        if item.manager != .macOS && protected(item.name) { return "Composant sensible ou exclusion : gestion réservée à l’administrateur." }
+        if item.manager == .macOS {
+            if exclusions.contains(where: { !$0.isEmpty && item.name.localizedCaseInsensitiveContains($0) }) { return "Mise à jour exclue dans Paramètres." }
+            if !AppleSoftwareUpdates.supports(item) { return "Commande de mise à jour Apple non vérifiable." }
+        }
         if item.command == nil { return item.note.isEmpty ? "Action indisponible." : item.note }
         if (item.kind == "cask" || item.manager == .mas || item.manager == .sparkle) && !approvedApplications.contains(item.id) {
             return "Application à autoriser dans Paramètres après vérification de sa gestion par l’entreprise. Identifiant : \(item.id)"

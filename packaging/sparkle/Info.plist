@@ -3,7 +3,7 @@
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>mac-updater-sparkle</string>
 <key>CFBundleIdentifier</key><string>fr.local.mac-updater.sparkle</string>
-<key>CFBundleName</key><string>Mac Updater Sparkle</string>
+<key>CFBundleName</key><string>Upmantle Sparkle</string>
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleVersion</key><string>1</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>

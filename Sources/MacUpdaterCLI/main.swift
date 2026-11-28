@@ -22,7 +22,7 @@ final class Console: @unchecked Sendable {
     deinit { try? handle.close() }
 }
 
-@main struct MacUpdaterCLI {
+@main struct UpmantleCLI {
     static func main() async {
         do { exit(try await run()) }
         catch { FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8)); exit(1) }
@@ -37,14 +37,14 @@ final class Console: @unchecked Sendable {
         let home = FileManager.default.homeDirectoryForCurrentUser
         let storage = home.appendingPathComponent("Library/Application Support/MacUpdater")
         let operationLock = OperationLock()
-        guard try operationLock.acquire(directory: storage) else { print("Une opération Mac Updater est déjà en cours."); return 75 }
+        guard try operationLock.acquire(directory: storage) else { print("Une opération Upmantle est déjà en cours."); return 75 }
         defer { operationLock.release() }
         let defaults = UserDefaults(suiteName: "fr.local.mac-updater")!
         let environment = ToolEnvironment(extraPath: defaults.string(forKey: "additionalPATH") ?? "")
         func lines(_ key: String) -> [String] { (defaults.string(forKey: key) ?? "").components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } }
         var policy = SafetyPolicy(approvedApplications: Set(lines("approvedApplications")), exclusions: lines("exclusions"))
         let console = try Console(directory: home.appendingPathComponent("Library/Logs/MacUpdater"))
-        console.write("Mac Updater CLI · \(Date())\nJournal : \(console.url.path)\n")
+        console.write("Upmantle CLI · \(Date())\nJournal : \(console.url.path)\n")
         let historyURL = storage.appendingPathComponent("history.json")
         var history: [OperationRecord] = []
         if FileManager.default.fileExists(atPath: historyURL.path) { history = try JSONDecoder().decode([OperationRecord].self, from: Data(contentsOf: historyURL)) }
@@ -86,12 +86,13 @@ final class Console: @unchecked Sendable {
         if options.allowApplications { policy.approvedApplications.formUnion(items.filter { $0.kind == "cask" || $0.manager == .mas || $0.manager == .sparkle }.map(\.id)) }
         var plan: [Candidate] = []
         for item in items {
-            if item.manager == .macOS { console.write("macOS · consultation : \(item.name)\n"); continue }
             if let reason = policy.reason(item) { blocked += 1; console.write("EXCLU · \(item.name) : \(reason)\n") }
             else { plan.append(item); console.write("PLAN · \(item.name)\(item.maintenance ? " [maintenance, version distante non comparée]" : "")\n  \(item.command!.display)\n") }
         }
+        plan = plan.filter { $0.manager != .macOS } + plan.filter { $0.manager == .macOS }
         console.write("\n\(plan.count) opération(s), \(blocked) exclusion(s), \(errors) erreur(s) de recherche.\n")
         if options.dryRun { console.write("Prévisualisation uniquement ; aucun index actualisé et aucune installation.\n"); return errors > 0 ? 1 : blocked > 0 ? 2 : 0 }
+        if options.restart && plan.contains(where: { $0.manager == .macOS }) { console.write("Apple pourra fermer les applications et redémarrer le Mac après les installations système.\n") }
         if !plan.isEmpty && !options.yes {
             console.write("Confirmer toutes ces installations ? [oui/N] ")
             guard readLine()?.lowercased() == "oui" else { console.write("Annulé.\n"); return 0 }
@@ -104,7 +105,10 @@ final class Console: @unchecked Sendable {
                 try record("CLI · \(item.name)", command: "Précontrôle", status: 125, start: start)
                 continue
             }
-            let command = options.allowSudo ? AdministratorExecution.command(for: item, environment: environment)! : item.command!
+            var command = options.allowSudo ? AdministratorExecution.command(for: item, environment: environment)! : item.command!
+            if options.allowSudo, let appleCommand = AppleSoftwareUpdates.command(for: item,
+                restart: options.restart && item.id == plan.last(where: { $0.manager == .macOS })?.id,
+                agreeToLicense: options.agreeToAppleLicense) { command = appleCommand }
             let executionEnvironment = options.allowSudo ? AdministratorExecution.environment(for: item, base: environment) : environment
             let result = await runner.run(command, environment: executionEnvironment, output: { console.write($0) })
             try record("CLI · \(item.name)", command: command.display, status: result.status, start: start)

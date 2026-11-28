@@ -1,7 +1,7 @@
 import Foundation
 
 public enum Manager: String, Codable, CaseIterable, Identifiable, Sendable {
-    case brew, mas, npm, go, pipx, uv, rustup, cargo, vscode, claude, sparkle, macOS
+    case brew, mas, npm, go, pipx, uv, rustup, cargo, vscode, intellij, claude, sparkle, macOS
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -14,6 +14,7 @@ public enum Manager: String, Codable, CaseIterable, Identifiable, Sendable {
         case .rustup: return "Rust"
         case .cargo: return "Cargo"
         case .vscode: return "VS Code"
+        case .intellij: return "IntelliJ IDEA"
         case .claude: return "Claude Code"
         case .sparkle: return "Sparkle"
         case .macOS: return "macOS"
@@ -23,6 +24,7 @@ public enum Manager: String, Codable, CaseIterable, Identifiable, Sendable {
         switch self {
         case .cargo: return "cargo-install-update"
         case .vscode: return "code"
+        case .intellij: return "idea"
         case .sparkle: return "mac-updater-sparkle"
         case .macOS: return "softwareupdate"
         default: return rawValue

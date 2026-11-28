@@ -38,14 +38,14 @@ jobs:
       - name: Package ARM64 application and CLI
         run: ./scripts/build-app.sh
       - name: Smoke test CLI
-        run: '"dist/Mac Updater.app/Contents/MacOS/mac-updater" --help'
+        run: '"dist/Upmantle.app/Contents/MacOS/upmantle" --help'
       - name: Upload local-signed build
         uses: actions/upload-artifact@v7
         with:
-          name: Mac-Updater-arm64-local-signed
+          name: Upmantle-arm64-local-signed
           path: |
-            dist/Mac-Updater-arm64.zip
-            dist/Mac-Updater-arm64.dmg
+            dist/Upmantle-arm64.zip
+            dist/Upmantle-arm64.dmg
             dist/SHA256SUMS
           if-no-files-found: error
           retention-days: 14

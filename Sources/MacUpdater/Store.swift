@@ -17,6 +17,7 @@ import MacUpdaterCore
     @Published var diskFree: Int64? = Disk.available()
     @Published var recovered: Int64?
     @Published var error: String?
+    @Published var lastScanFailures = 0
     @Published var lastScan: Date?
     @Published var statuses: [String: String] = [:]
     @Published var brewText = ""
@@ -24,6 +25,8 @@ import MacUpdaterCore
     @Published var cacheFiles: [CacheFile] = []
     @Published var cleanupDeep = false
     @Published var pending: [Candidate] = []
+    @Published var agreeToAppleLicense = false
+    @Published var restartAfterUpdates = false
     @Published var confirmUpdates = false
     @Published var confirmCleanup = false
     @AppStorage("allowSudo") var allowSudo = false
@@ -67,7 +70,7 @@ import MacUpdaterCore
     func begin(_ title: String, total: Int) -> Bool {
         guard !busy else { return false }
         do {
-            guard try operationLock.acquire(directory: storage) else { self.error = "Une opération Mac Updater est déjà en cours (interface ou CLI)."; return false }
+            guard try operationLock.acquire(directory: storage) else { self.error = "Une opération Upmantle est déjà en cours (interface ou CLI)."; return false }
             try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             let url = logs.appendingPathComponent("\(ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-"))-\(UUID().uuidString.prefix(6)).log")
             guard FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw CocoaError(.fileWriteUnknown) }
@@ -107,7 +110,7 @@ import MacUpdaterCore
         append("\n\(title)\n")
         try? sessionHandle?.close(); sessionHandle = nil
         if notifications {
-            let content = UNMutableNotificationContent(); content.title = "Mac Updater"; content.body = title
+            let content = UNMutableNotificationContent(); content.title = "Upmantle"; content.body = title
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)) { _ in }
         }
     }
@@ -128,7 +131,7 @@ import MacUpdaterCore
         detect()
         let available = managers.filter { $0.path != nil }
         guard begin("Recherche des mises à jour", total: available.count) else { return }
-        items = []; selected = []
+        items = []; selected = []; lastScanFailures = 0; lastScan = nil
         var failures = 0
         for state in available {
             if stopRequested { break }
@@ -147,12 +150,16 @@ import MacUpdaterCore
             }
             completed += 1
         }
+        lastScanFailures = failures
         if !stopRequested { lastScan = Date() }
         selected = Set(updatable.map(\.id))
         finish(stopRequested ? "Recherche interrompue" : "Recherche terminée · \(updatesCount) mise(s) à jour · \(failures) erreur(s)")
     }
     func prepareUpdates(all: Bool = false) {
         pending = all ? updatable : items.filter { selected.contains($0.id) && policy.reason($0) == nil }
+        pending = pending.filter { $0.manager != .macOS } + pending.filter { $0.manager == .macOS }
+        restartAfterUpdates = false
+        agreeToAppleLicense = false
         if !pending.isEmpty { confirmUpdates = true }
     }
     func executePending() async {
@@ -168,7 +175,10 @@ import MacUpdaterCore
             } else if let command = item.command {
                 statuses[item.id] = "En cours"
                 let executionEnvironment = allowSudo ? AdministratorExecution.environment(for: item, base: environment) : environment
-                let actualCommand = allowSudo ? AdministratorExecution.command(for: item, environment: environment) ?? command : command
+                var actualCommand = allowSudo ? AdministratorExecution.command(for: item, environment: environment) ?? command : command
+                if allowSudo, let appleCommand = AppleSoftwareUpdates.command(for: item,
+                    restart: restartAfterUpdates && item.id == queue.last(where: { $0.manager == .macOS })?.id,
+                    agreeToLicense: agreeToAppleLicense) { actualCommand = appleCommand }
                 let result = await stream(actualCommand, executionEnvironment: executionEnvironment)
                 statuses[item.id] = result.succeeded ? "Terminé" : "Échec"
                 if result.succeeded { selected.remove(item.id) } else { failures += 1 }

@@ -80,3 +80,46 @@ Styles SwiftUI centralisés, surfaces sémantiques, accent bleu adaptatif, badge
 Accueil réorganisé autour des mises à jour et de l’espace libre, détails techniques dépliables, panneau de barre des menus natif. Contrôles adaptatifs avec APIs Liquid Glass disponibles à partir de macOS 26, repli natif et respect de la réduction de transparence. Compilation locale avec SDK macOS 27.2, cible macOS 14 maintenue. Les chemins de repli ont été relus ; aucun système macOS 14/15 n’est disponible localement pour un contrôle visuel sur ces versions.
 
 27 tests Swift et 3 tests Python réussis. Captures des six pages et du panneau de barre des menus en clair/sombre avec données fictives ; captures supplémentaires par le compositeur macOS pour vérifier les couches de verre. Le changement d’apparence est aussi exercé dans une même fenêtre. YAML des workflows validé ; sélection Xcode 26.3 ajoutée pour inclure les APIs récentes dans les futures publications. Aucun workflow distant déclenché.
+
+## Automatisation Apple et plugins IntelliJ
+
+La limitation de consultation des mises à jour Apple est supprimée. Ajout d’installations ciblées par `softwareupdate`, avec mot de passe propriétaire transmis sur un pipe privé à l’outil Apple, revalidation avant installation, ordonnancement des mises à jour système à la fin de la file et consentements distincts au redémarrage et aux licences. Aucun lancement root de l’application, aucun `--all` ni `--force` dans les commandes Apple.
+
+IntelliJ IU/IC : inventaire local des plugins supplémentaires, métadonnées XML lues sans lancement de l’IDE, commande native `update <id>` après confirmation et vérification que l’IDE est fermé. L’implémentation et l’identifiant de commande ont été vérifiés dans la source officielle JetBrains et le bundle local. Contrôle réel en lecture seule : IntelliJ 2026.3.0.1 détecté, 24 plugins supplémentaires inventoriés, sans exécution du lanceur IntelliJ ni préparation d’une mise à jour réelle. Les extensions VS Code conservent leur parcours existant. Xcode App Store apparaît dans la section Apple ; ses mises à jour passent par mas.
+
+33 tests Swift et 3 tests Python réussis. Les nouveaux tests couvrent les libellés Apple, commandes exactes, options de consentement, absence d’exécution sans autorisation, revalidation d’une mise à jour disparue, transmission privée d’une donnée secrète simulée et inventaire de plugins sur une installation IntelliJ factice. Confirmation Apple contrôlée en clair et sombre avec des données fictives. Compilation Release, signatures, ZIP, DMG et SHA-256 validés.
+
+Aucune installation réelle macOS, Xcode ou IntelliJ, aucun mot de passe utilisateur demandé et aucun redémarrage déclenché pendant ces contrôles. L’authentification propriétaire et l’installation Apple de bout en bout restent à valider lors d’une installation explicitement choisie par l’utilisateur ; les tests ne prétendent pas vérifier ce parcours réel.
+
+## Identité graphique et références fournies
+
+Interface réorganisée avec tableau de bord compact, quatre indicateurs issus des données existantes, liste des sources, filtres des mises à jour et sections de paramètres illustrées. Icône originale en tracés AppKit, génération ICNS multirésolution, symbole 18 points de barre des menus configuré comme template natif et variantes PNG noire/blanche transparentes. Une même source vectorielle alimente ces usages.
+
+33 tests Swift et 3 tests Python réussis. Compilation Debug et Release contrôlée. Rendus clair/sombre vérifiés, y compris la page Mises à jour avec journal ouvert ; correction du débordement vertical observé pendant ce contrôle. Dimensions PNG vérifiées (1024 pixels pour l’application, 36 pixels pour les symboles de 18 points à 2×), ICNS généré avec iconutil et identique à celui embarqué. Signature, intégrité du DMG et SHA-256 contrôlés. Captures d’accueil du README renouvelées depuis l’application compilée dans deux instances temporaires, sans changement du thème système ni lancement d’installation ou de nettoyage.
+
+## Identité Upmantle
+
+Charte PDF fournie examinée sur ses sept pages, avec contrôle visuel des planches, des couleurs et des icônes. Les planches y sont explicitement décrites comme concepts non livrables ; leurs formes ont servi à produire des assets natifs mats en tracés AppKit, sans dégradé décoratif ni ombre. Catalogue `packaging/Assets.xcassets/AppIcon.appiconset` livré : 20 images RGBA, tailles et fichiers référencés vérifiés, dix variantes sombres. ICNS utilisé pour le bundle et variantes Dock gérées par l’apparence native pendant l’exécution. Aucun fichier Icon Composer n’a été généré : actool et Icon Composer ne sont pas disponibles avec les CLT locaux.
+
+Nom visible, notifications, documentation, CLI, bundle et futurs conteneurs renommés Upmantle. Le dépôt GitHub et le cask `gmllt/tap/mac-updater` restent identiques. La commande `mac-updater` demeure un alias de `upmantle`. Bundle ID, préférences, historique, journaux et verrou interprocessus conservés. Les noms internes des exécutables graphique et CLI sont distincts même sur les volumes insensibles à la casse.
+
+Interface mate, trois indicateurs sur l’accueil, informations techniques dépliables et action principale unique par écran. Distinction entre recherche non lancée, en cours, vide et en erreur ; les erreurs partielles ne produisent plus une apparence de vérification complète. Captures Debug des deux thèmes, du changement d’apparence dans la même fenêtre et de la fenêtre compacte vérifiées sans installation ni nettoyage.
+
+33 tests Swift et 4 tests Python réussis. Test supplémentaire du nom public Upmantle et de la conservation du bundle ID, du cask et de l’alias historique. Shell, plist, YAML et catalogue JSON vérifiés. Le package produit Upmantle et upmantle-cli ; le packaging inclut Upmantle.app, l’exécutable upmantle, son alias et le helper Sparkle. Les workflows et modèles ciblent les nouveaux assets Upmantle tout en conservant les anciens tags et releases. Aucune modification ou publication distante pendant le renommage.
+
+### Rapprochement visuel avec la charte — concept 1
+
+- Cartes Cloud en clair et graphite en sombre, pictogrammes bleus, liste de sources compacte avec chevrons à droite et détails dépliables.
+- États de maintenance distingués des mises à jour ; aucune version inconnue présentée comme une mise à jour détectée.
+- Vérification des fenêtres natives en clair et sombre ; captures du README renouvelées.
+- 33 tests Swift passés ; compilation Release et vérification du DMG réussies.
+
+### Accueil orienté tâches et kit de design
+
+- Accueil recentré sur la vérification des mises à jour, le nettoyage et le Brewfile ; sources repliées par défaut.
+- Brewfile présenté comme une liste lisible, contenu brut et chemin accessibles par dévoilement progressif.
+- Détails des caches repliables ; confirmations et actions métier conservées.
+- Boutons de contenu macOS standards ; Liquid Glass réservé au menu et à la navigation système.
+- Icônes d’application bleue/graphite avec dégradé discret ; symbole de menu monochrome Template inchangé.
+- 33 tests Swift et 4 tests de packaging passés ; maquettes des six destinations dans les deux thèmes, états vides/erreur et petite fenêtre générés sans lancer d’opération.
+- Guide UX/UI, tokens et consignes de transmission disponibles dans docs/design ; export reproductible avec scripts/export-design-kit.py.

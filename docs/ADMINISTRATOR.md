@@ -6,7 +6,7 @@ Interface : activer **Paramètres → Autorisations administrateur → Autoriser
 
 CLI : ajouter explicitement `--allow-sudo`. Le réglage de l’interface n’active pas implicitement sudo dans la CLI. `--yes` confirme les installations, mais ne fournit pas d’autorisation administrateur. Le repli par mot de passe utilise une fenêtre dans la session graphique macOS.
 
-Le processus Mac Updater reste utilisateur. Homebrew n’est jamais lancé avec sudo. Les exclusions sensibles et les autorisations individuelles d’applications s’appliquent avant toute élévation.
+Le processus Upmantle reste utilisateur. Homebrew n’est jamais lancé avec sudo. Les exclusions sensibles et les autorisations individuelles d’applications s’appliquent avant toute élévation.
 
 ## Périmètre
 
@@ -30,3 +30,17 @@ Annuler envoie une interruption au prompt, avant le démarrage de l’action pri
 Tests du périmètre des commandes, des arguments sudo ciblés, des exclusions, des précontrôles d’installateur, du terminal privé, du code de sortie et de l’absence de mot de passe dans la sortie capturée. Le chemin PTY est testé avec un faux prompt et une valeur de test, sans sudo réel. La vérification de compilation n’effectue aucune installation privilégiée. L’authentification macOS réelle doit être vérifiée manuellement avec une mise à jour sélectionnée et autorisée.
 
 Références : aide locale `mas help upgrade`, aide locale `man script`, [module PAM Apple](https://github.com/apple-oss-distributions/pam_modules/blob/main/modules/pam_tid/pam_tid.c), [documentation sudo](https://www.sudo.ws/docs/man/sudo.man/).
+
+## Mises à jour Apple
+
+Les mises à jour proposées par `softwareupdate` sont maintenant installables depuis l’application et la CLI. L’option de droits administrateur autorise ce parcours, mais l’application et l’outil Apple restent lancés sous le compte utilisateur. Sur Apple Silicon, le mot de passe du propriétaire du volume est demandé dans un champ sécurisé puis transmis à `/usr/sbin/softwareupdate --user … --stdinpass` par un pipe privé. Il n’est placé ni dans les arguments, ni dans l’environnement, ni dans les journaux. Touch ID pour sudo ne remplace pas cette authentification Apple.
+
+La sélection est revalidée avant installation ; seules les mises à jour choisies sont ciblées, jamais `--all`. Elles sont placées après les autres logiciels. Le redémarrage automatique et l’acceptation des licences Apple sont deux consentements explicites dans la confirmation, désactivés à chaque nouvelle préparation. Aucun redémarrage forcé n’est utilisé. Sans ces consentements, Apple peut refuser une installation qui les exige ; l’échec reste visible dans le journal.
+
+Exemple CLI incluant les applications et les mises à jour Apple :
+
+```sh
+upmantle --all --yes --allow-applications --allow-sudo
+```
+
+Ajouter `--agree-to-apple-license` uniquement après acceptation des licences Apple, et `--restart` uniquement pour autoriser Apple à fermer les applications et redémarrer après les installations système. `--yes` ne dispense pas du mot de passe propriétaire. Les règles MDM ne sont ni modifiées ni contournées.

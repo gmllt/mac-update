@@ -1,3 +1,19 @@
 // swift-tools-version: 5.9
 import PackageDescription
-let package = Package(name: "MacUpdater", platforms: [.macOS(.v14)], products: [.executable(name: "mac-updater", targets: ["MacUpdaterCLI"]), .executable(name: "MacUpdater", targets: ["MacUpdater"])], targets: [.executableTarget(name: "MacUpdaterCLI", dependencies: ["MacUpdaterCore"]), .target(name: "MacUpdaterCore"), .executableTarget(name: "MacUpdater", dependencies: ["MacUpdaterCore"]), .testTarget(name: "MacUpdaterCoreTests", dependencies: ["MacUpdaterCore"])])
+
+let package = Package(
+    name: "Upmantle",
+    platforms: [.macOS(.v14)],
+    products: [
+        .executable(name: "Upmantle", targets: ["MacUpdater"]),
+        // A distinct build product avoids case collisions on default macOS volumes.
+        // Packaging installs this executable as `upmantle`, with a `mac-updater` alias.
+        .executable(name: "upmantle-cli", targets: ["MacUpdaterCLI"]),
+    ],
+    targets: [
+        .target(name: "MacUpdaterCore"),
+        .executableTarget(name: "MacUpdater", dependencies: ["MacUpdaterCore"]),
+        .executableTarget(name: "MacUpdaterCLI", dependencies: ["MacUpdaterCore"]),
+        .testTarget(name: "MacUpdaterCoreTests", dependencies: ["MacUpdaterCore"]),
+    ]
+)

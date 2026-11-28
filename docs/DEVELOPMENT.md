@@ -10,7 +10,7 @@ Prérequis : Command Line Tools Apple avec Swift 6 ou Xcode récent.
 ./scripts/test.sh
 python3 -m unittest discover -s Tests/Packaging -v
 ./scripts/build-app.sh
-open "dist/Mac Updater.app"
+open "dist/Upmantle.app"
 ```
 
 Le packaging prépare aussi le framework natif Sparkle, épinglé par version et SHA-256, et compile son helper Swift. Ce téléchargement intervient à la compilation, pas lors du lancement chez l’utilisateur.
@@ -39,3 +39,7 @@ Les livrables sont créés dans `dist/`, exclu du dépôt. Pour installer la CLI
 
 - [Intégration Sparkle](SPARKLE.md)
 - [Composants tiers](THIRD_PARTY.md)
+
+## Identité et compatibilité
+
+Voir [l’identité Upmantle](DESIGN.md) pour les assets, le suivi des thèmes et les identifiants conservés. Le produit CLI SwiftPM s’appelle `upmantle-cli` ; le packaging l’installe comme `upmantle` et maintient l’alias `mac-updater`. Les chemins des modules internes et des données existantes ne sont pas renommés.

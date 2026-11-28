@@ -6,6 +6,7 @@ public enum AdministratorExecution {
         return base.withAdministratorPrompt(operation: item.name)
     }
     public static func supports(_ item: Candidate) -> Bool {
+        if item.manager == .macOS { return AppleSoftwareUpdates.supports(item) }
         guard let command = item.command else { return false }
         if item.manager == .brew {
             return item.kind == "cask" && command.executable == "brew" && command.arguments == ["upgrade", "--cask", item.name]
@@ -16,6 +17,7 @@ public enum AdministratorExecution {
         return false
     }
     public static func command(for item: Candidate, environment: ToolEnvironment) -> Command? {
+        if item.manager == .macOS { return AppleSoftwareUpdates.command(for: item) }
         if item.manager == .sparkle, let path = item.applicationPath, let bridge = SparkleSupport.bridge(environment: environment), item.command?.executable == bridge, item.command?.arguments == ["--install", path] {
             return Command(bridge, ["--install", path, "--allow-admin"], timeout: item.command!.timeout)
         }

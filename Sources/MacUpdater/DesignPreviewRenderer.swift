@@ -37,17 +37,15 @@ import MacUpdaterCore
                 store.busy = page == .updates
                 store.completed = 1; store.total = 5
                 store.current = store.busy ? "Mise à jour · ripgrep" : "Prêt"
-                let view = MainView(initialPage: page, logsInitiallyVisible: page == .updates).environmentObject(store)
+                let view = MainView(initialPage: page, logsInitiallyVisible: page == .updates).environmentObject(store).environment(\.controlActiveState, .key)
                 let host = NSHostingView(rootView: view)
                 let window = NSWindow(contentRect: NSRect(x: -20000, y: 20000, width: 1120, height: 800), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
-                window.title = "Mac Updater"
+                window.title = "Upmantle"
                 window.contentView = host
                 window.orderFront(nil)
                 RunLoop.main.run(until: Date().addingTimeInterval(0.3))
                 host.layoutSubtreeIfNeeded()
-                if page == .dashboard || page == .updates {
-                    captureWindowIfRequested(window, to: directory.appendingPathComponent(name + "-native-" + page.id + ".png"))
-                }
+                captureWindowIfRequested(window, to: directory.appendingPathComponent(name + "-native-" + page.id + ".png"))
                 guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { fatalError("Cannot create preview bitmap") }
                 host.cacheDisplay(in: host.bounds, to: bitmap)
                 let filename = "\(name)-\(page.id).png"
@@ -71,6 +69,24 @@ import MacUpdaterCore
             try! bitmap.representation(using: .png, properties: [:])!.write(to: directory.appendingPathComponent(name + "-menu.png"))
             window.orderOut(nil)
         }
+        // Confirmation fixtures never execute the displayed operations or change preferences.
+        store.pending = AppleSoftwareUpdates.parse("* Label: macOS Example 27.3-AB123")
+        store.busy = false
+        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
+            application.appearance = NSAppearance(named: appearance)
+            let host = NSHostingView(rootView: UpdateConfirmation().environmentObject(store).background(AppDesign.canvas))
+            let size = host.fittingSize
+            let window = NSWindow(contentRect: NSRect(x: -20000, y: 20000, width: size.width, height: size.height), styleMask: [.borderless], backing: .buffered, defer: false)
+            window.contentView = host
+            window.orderFront(nil)
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            host.layoutSubtreeIfNeeded()
+            let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+            host.cacheDisplay(in: host.bounds, to: bitmap)
+            try! bitmap.representation(using: .png, properties: [:])!.write(to: directory.appendingPathComponent(name + "-apple-confirmation.png"))
+            window.orderOut(nil)
+        }
+        store.pending = []
         // Reuse the exact same hosting view to verify a live system appearance change.
         store.busy = false
         let liveHost = NSHostingView(rootView: AnyView(MainView().environmentObject(store)))
@@ -86,7 +102,29 @@ import MacUpdaterCore
             try! bitmap.representation(using: .png, properties: [:])!.write(to: directory.appendingPathComponent(name + ".png"))
         }
         liveWindow.orderOut(nil)
+        store.items = []; store.selected = []; store.busy = false
+        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
+            application.appearance = NSAppearance(named: appearance)
+            for scenario in ["not-searched", "no-updates", "scan-error"] {
+                store.lastScan = scenario == "not-searched" ? nil : Date()
+                store.lastScanFailures = scenario == "scan-error" ? 1 : 0
+                snapshot(MainView(initialPage: .updates).environmentObject(store), to: directory.appendingPathComponent(name + "-" + scenario + ".png"))
+            }
+            store.lastScan = nil; store.lastScanFailures = 0
+            snapshot(MainView().environmentObject(store), to: directory.appendingPathComponent(name + "-compact.png"), width: 940, height: 680)
+        }
         print("UI previews: \(directory.path)")
+    }
+    private static func snapshot<V: View>(_ view: V, to url: URL, width: CGFloat = 1120, height: CGFloat = 800) {
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(contentRect: NSRect(x: -20000, y: 20000, width: width, height: height), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        window.contentView = host; window.orderFront(nil)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        host.layoutSubtreeIfNeeded()
+        let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        try! bitmap.representation(using: .png, properties: [:])!.write(to: url)
+        window.orderOut(nil)
     }
     /// Optional compositor captures: cacheDisplay does not include all glass layers.
     private static func captureWindowIfRequested(_ window: NSWindow, to url: URL) {

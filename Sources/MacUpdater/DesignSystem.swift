@@ -3,11 +3,7 @@ import AppKit
 
 /// Shared visual tokens. Surfaces and text adapt to the effective macOS appearance.
 enum AppDesign {
-    static let accent = Color(nsColor: NSColor(name: "MacUpdaterAccent") { appearance in
-        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            ? NSColor(srgbRed: 0.35, green: 0.67, blue: 1, alpha: 1)
-            : NSColor(srgbRed: 0.08, green: 0.39, blue: 0.85, alpha: 1)
-    })
+    static let accent = Color(nsColor: .systemBlue)
     private static func statusColor(_ name: String, base: NSColor) -> Color {
         Color(nsColor: NSColor(name: NSColor.Name(name)) { appearance in
             let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
@@ -17,11 +13,19 @@ enum AppDesign {
     static let success = statusColor("MacUpdaterSuccess", base: .systemGreen)
     static let warning = statusColor("MacUpdaterWarning", base: .systemOrange)
     static let error = statusColor("MacUpdaterError", base: .systemRed)
-    static let canvas = Color(nsColor: .windowBackgroundColor)
-    static let surface = Color(nsColor: .controlBackgroundColor)
+    static let canvas = Color(nsColor: NSColor(name: "UpmantleCanvas") { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 0.105, green: 0.113, blue: 0.125, alpha: 1)
+            : .textBackgroundColor
+    })
+    // A quiet, visibly raised neutral surface, as on the identity boards.
+    static let surface = Color(nsColor: NSColor(name: "UpmantleSurface") { appearance in
+        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return dark ? NSColor(srgbRed: 0.165, green: 0.176, blue: 0.188, alpha: 1) : NSColor(srgbRed: 0.961, green: 0.961, blue: 0.969, alpha: 1)
+    })
     static let separator = Color(nsColor: .separatorColor)
-    static let radius: CGFloat = 20
-    static let pageInset: CGFloat = 24
+    static let radius: CGFloat = 12
+    static let pageInset: CGFloat = 28
     static let gap: CGFloat = 20
     static let motion = Animation.easeInOut(duration: 0.18)
     static func scheme(_ preference: String) -> ColorScheme? {
@@ -35,20 +39,18 @@ struct AppCardStyle: GroupBoxStyle {
             configuration.label.font(.headline)
             configuration.content.frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(20)
+        .padding(14)
         .softCard()
     }
 }
 
 struct BrandMark: View {
     var size: CGFloat = 38
+    @Environment(\.colorScheme) private var colorScheme
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.24)
-                .fill(LinearGradient(colors: [Color(red: 0.18, green: 0.70, blue: 0.99), Color(red: 0.08, green: 0.32, blue: 0.94)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            Image(systemName: "arrow.clockwise").font(.system(size: size * 0.62, weight: .semibold)).foregroundStyle(.white)
-            Image(systemName: "arrow.up").font(.system(size: size * 0.25, weight: .bold)).foregroundStyle(.white).offset(y: size * 0.03)
-        }.frame(width: size, height: size).accessibilityHidden(true)
+        Image(nsImage: colorScheme == .dark ? BrandArtwork.darkApplicationImage : BrandArtwork.applicationImage)
+            .resizable().interpolation(.high).scaledToFit()
+            .frame(width: size, height: size).accessibilityHidden(true)
     }
 }
 
@@ -104,7 +106,7 @@ struct RunPanel: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 10) {
                 if store.busy { ProgressView().controlSize(.small).frame(width: 18) }
-                else { Image(systemName: "checkmark.circle").foregroundStyle(AppDesign.accent).frame(width: 18) }
+                else { Image(systemName: "checkmark.circle").foregroundStyle(.secondary).frame(width: 18) }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(store.current).font(.callout.weight(.medium)).lineLimit(1).help(store.current)
                     if store.busy { Text("\(store.completed) sur \(store.total) opérations terminées").font(.caption).foregroundStyle(.secondary).monospacedDigit() }
@@ -114,7 +116,7 @@ struct RunPanel: View {
                     Button(store.stopRequested ? "Arrêt demandé" : "Arrêter après l’opération") { store.stopRequested = true }.disabled(store.stopRequested).controlSize(.small)
                 }
                 Button { withAnimation(reduceMotion ? nil : AppDesign.motion) { showLogs.toggle() } } label: {
-                    Label(showLogs ? "Masquer les détails" : "Voir les détails", systemImage: "text.alignleft")
+                    Label(showLogs ? "Masquer le journal" : "Journal", systemImage: "rectangle.and.text.magnifyingglass")
                 }.buttonStyle(.bordered).controlSize(.small).help("Afficher ou masquer le journal")
             }
             if store.busy {
@@ -150,19 +152,10 @@ struct RunPanel: View {
     }
 }
 
+// Standard macOS buttons keep content actions legible in every appearance.
+// Glass belongs to the menu popover and system navigation, not every card.
 struct PrimaryAction: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @ViewBuilder func body(content: Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(macOS 26, *), !reduceTransparency {
-            content.buttonStyle(.glassProminent)
-        } else {
-            content.buttonStyle(.borderedProminent)
-        }
-        #else
-        content.buttonStyle(.borderedProminent)
-        #endif
-    }
+    func body(content: Content) -> some View { content.buttonStyle(.borderedProminent) }
 }
 extension View {
     func primaryAction() -> some View { modifier(PrimaryAction()) }
@@ -193,22 +186,14 @@ struct FloatingGlass: ViewModifier {
     }
 }
 struct SecondaryAction: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @ViewBuilder func body(content: Content) -> some View {
-        #if compiler(>=6.2)
-        if #available(macOS 26, *), !reduceTransparency { content.foregroundStyle(Color(nsColor: .labelColor)).buttonStyle(.glass) }
-        else { content.buttonStyle(.bordered) }
-        #else
-        content.buttonStyle(.bordered)
-        #endif
-    }
+    func body(content: Content) -> some View { content.buttonStyle(.bordered) }
 }
 struct SoftCard: ViewModifier {
     @Environment(\.colorSchemeContrast) private var contrast
     func body(content: Content) -> some View {
         content
             .background(AppDesign.surface, in: RoundedRectangle(cornerRadius: AppDesign.radius))
-            .overlay { RoundedRectangle(cornerRadius: AppDesign.radius).strokeBorder(AppDesign.separator.opacity(contrast == .increased ? 1 : 0.35), lineWidth: contrast == .increased ? 1 : 0.5) }
+            .overlay { RoundedRectangle(cornerRadius: AppDesign.radius).strokeBorder(AppDesign.separator.opacity(contrast == .increased ? 1 : 0.45), lineWidth: contrast == .increased ? 1 : 0.5) }
     }
 }
 extension View {
@@ -218,30 +203,7 @@ extension View {
 }
 
 struct WorkspaceBackground: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            AppDesign.canvas
-            if !reduceTransparency {
-                RadialGradient(colors: [AppDesign.accent.opacity(0.07), .clear], center: .topTrailing, startRadius: 0, endRadius: 650)
-            }
-        }.ignoresSafeArea().accessibilityHidden(true)
-    }
-}
-
-struct MacStatusArtwork: View {
-    let busy: Bool
-    let checked: Bool
-    var body: some View {
-        ZStack {
-            Circle().fill(AppDesign.accent.opacity(0.035)).frame(width: 164, height: 164)
-            Circle().stroke(AppDesign.accent.opacity(0.10), lineWidth: 1).frame(width: 136, height: 136)
-            Image(systemName: "laptopcomputer").font(.system(size: 76, weight: .ultraLight)).foregroundStyle(AppDesign.accent)
-            Image(systemName: busy ? "arrow.triangle.2.circlepath" : checked ? "checkmark" : "arrow.down")
-                .font(.system(size: 20, weight: .semibold)).foregroundStyle(AppDesign.accent)
-                .frame(width: 44, height: 44).floatingGlass().offset(x: 45, y: 35)
-        }.frame(width: 180, height: 180).accessibilityHidden(true)
-    }
+    var body: some View { AppDesign.canvas.ignoresSafeArea().accessibilityHidden(true) }
 }
 
 struct PageIntro: View {
@@ -249,8 +211,51 @@ struct PageIntro: View {
     let subtitle: String
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.system(size: 26, weight: .semibold, design: .rounded))
+            Text(title).font(.system(size: 28, weight: .bold))
             Text(subtitle).font(.callout).foregroundStyle(.secondary)
         }.padding(.bottom, 6)
+    }
+}
+
+struct SettingsHeading: View {
+    let title: String
+    let symbol: String
+    var body: some View {
+        HStack(spacing: 10) {
+            FeatureIcon(symbol: symbol, size: 34)
+            Text(title).font(.headline).foregroundStyle(.primary)
+        }.textCase(nil).padding(.vertical, 4)
+    }
+}
+
+/// Shared quiet accent tile, used for navigation and feature entry points.
+struct FeatureIcon: View {
+    let symbol: String
+    var size: CGFloat = 36
+    var body: some View {
+        Image(systemName: symbol).font(.system(size: size * 0.5, weight: .regular))
+            .foregroundStyle(AppDesign.accent)
+            .frame(width: size, height: size)
+            .background(AppDesign.accent.opacity(0.09), in: RoundedRectangle(cornerRadius: size * 0.27))
+            .accessibilityHidden(true)
+    }
+}
+struct QuickAccessCard: View {
+    let title: String
+    let subtitle: String
+    let detail: String
+    let symbol: String
+    let actionTitle: String
+    let action: () -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            FeatureIcon(symbol: symbol)
+            Text(title).font(.headline)
+            Text(subtitle).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: 36, alignment: .topLeading)
+            Text(detail).font(.caption).foregroundStyle(.secondary).monospacedDigit()
+            Button(action: action) { Label(actionTitle, systemImage: "chevron.right") }
+                .secondaryAction().controlSize(.regular)
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(20).softCard()
     }
 }

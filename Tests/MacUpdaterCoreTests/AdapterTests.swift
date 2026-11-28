@@ -43,7 +43,7 @@ struct AdapterTests {
         #expect(cargo.items[0].command?.arguments == ["example"])
         let system = try await scanner.scan(.macOS, environment: env, brewText: "") { _ in }
         #expect(system.items.count == 1)
-        #expect(system.items[0].command == nil)
+        #expect(system.items[0].command?.executable == AppleSoftwareUpdates.executable)
     }
     @Test func homebrewPreflightBlocksDependenciesAndInstallerHooks() async throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

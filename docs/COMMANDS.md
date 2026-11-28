@@ -21,6 +21,12 @@ Vérifiées le 27 novembre 2026 dans les documentations officielles et, lorsque 
 | Cargo update | https://github.com/nabijaczleweli/cargo-update | inventaire et installation ciblée |
 | VS Code | https://code.visualstudio.com/docs/configure/command-line | list-extensions --show-versions, install-extension --force |
 | Claude Code | https://code.claude.com/docs/en/setup | version, update, distinction des installations Homebrew |
-| macOS | aide locale `/usr/sbin/softwareupdate --help` | --list uniquement |
+| macOS | aide locale `/usr/sbin/softwareupdate --help` | --list, installation ciblée et authentification propriétaire |
 
 Les gestionnaires n’exposent pas tous une recherche distante stable et structurée. L’interface annonce explicitement ces limites et sépare les actions de maintenance des mises à jour détectées. Les versions de CLI futures peuvent changer les formats ; les erreurs doivent être vérifiées dans les journaux.
+
+## Mises à jour Apple et plugins IntelliJ
+
+- Apple : aide et manuel locaux `softwareupdate(8)` ; recherche `--list`, revalidation `--list --no-scan`, installation **d’un libellé exact** avec `--install`, `--verbose`, `--user` et `--stdinpass`. Aucun `--all`, redémarrage forcé, changement de préférence système ou règle MDM. `--restart` et `--agree-to-license` sont ajoutés uniquement après consentement explicite. L’application reste utilisateur ; l’outil Apple gère l’autorisation du propriétaire du volume. Les restrictions MDM et les incompatibilités restent applicables.
+- JetBrains : [UpdatePluginsApp.java, source officielle](https://github.com/JetBrains/intellij-community/blob/master/platform/platform-impl/update-checker/src/com/intellij/ide/plugins/UpdatePluginsApp.java). L’extension `appStarter id="update"` est également présente dans l’IntelliJ local 2026.3. La commande `idea update <plugin-id>` vérifie, télécharge et prépare la mise à jour compatible ; son application se fait au prochain lancement de l’IDE. L’inventaire lit uniquement les plugins supplémentaires du dossier standard de chaque installation IntelliJ IU/IC détectée dans Applications. Il n’exécute pas l’IDE pendant la recherche. Les chemins de plugins personnalisés et les plugins intégrés ne sont pas inventoriés. Les versions distantes ne sont pas comparées : actions de maintenance, comme VS Code.
+- Xcode installé depuis le Mac App Store : déjà recherché et mis à jour via `mas`. Les mises à jour des Command Line Tools sont proposées par `softwareupdate` lorsqu’Apple les expose pour ce Mac. Les copies manuelles de Xcode ne sont pas remplacées par le mécanisme App Store.

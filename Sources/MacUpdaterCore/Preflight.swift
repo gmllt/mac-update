@@ -2,6 +2,14 @@ import Foundation
 public enum Preflight {
     public static func validate(_ item: Candidate, policy: SafetyPolicy, environment: ToolEnvironment, allowSudo: Bool = false) async -> String? {
         if let reason = policy.reason(item) { return reason }
+        if item.manager == .intellij { return await JetBrainsPlugins.validate(item, environment: environment) }
+        if item.manager == .macOS {
+            guard allowSudo else { return "Activez les demandes de droits administrateur pour installer les mises à jour Apple." }
+            guard AppleSoftwareUpdates.supports(item) else { return "Commande Apple non vérifiable." }
+            let inventory = await CommandRunner().run(Command("softwareupdate", ["--list", "--no-scan"]), environment: environment)
+            guard inventory.succeeded, AppleSoftwareUpdates.parse(inventory.stdout).contains(where: { $0.id == item.id }) else { return "Cette mise à jour Apple n’est plus disponible ; relancez la recherche." }
+            return nil
+        }
         if item.manager == .mas && !allowSudo { return "Activez les autorisations administrateur pour les mises à jour App Store." }
         if item.manager == .sparkle {
             guard let path = item.applicationPath, let bridge = SparkleSupport.bridge(environment: environment), item.command?.executable == bridge, item.command?.arguments == ["--install", path],

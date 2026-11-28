@@ -5,10 +5,11 @@ export CLANG_MODULE_CACHE_PATH="$PWD/.build/ModuleCache"
 CONFIGURATION="${CONFIGURATION:-release}"
 swift build --cache-path "$PWD/.build/cache" -c "$CONFIGURATION" --arch arm64
 BIN_DIR="$(swift build --cache-path "$PWD/.build/cache" -c "$CONFIGURATION" --arch arm64 --show-bin-path)"
-APP="$PWD/dist/Mac Updater.app"
+APP="$PWD/dist/Upmantle.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN_DIR/mac-updater" "$APP/Contents/MacOS/mac-updater"
-cp "$BIN_DIR/MacUpdater" "$APP/Contents/MacOS/MacUpdater"
+cp "$BIN_DIR/upmantle-cli" "$APP/Contents/MacOS/upmantle"
+ln -sfn upmantle "$APP/Contents/MacOS/mac-updater"
+cp "$BIN_DIR/Upmantle" "$APP/Contents/MacOS/UpmantleApp"
 cp scripts/Info.plist "$APP/Contents/Info.plist"
 if [ -n "${APP_VERSION:-}" ]; then
   if [[ ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -30,11 +31,12 @@ swiftc -swift-version 5 -O -target arm64-apple-macos14.0 \
   packaging/sparkle/SparkleBridge.swift -o "$HELPER/Contents/MacOS/mac-updater-sparkle"
 codesign --force --sign "${SIGN_IDENTITY:--}" "$HELPER"
 "$HELPER/Contents/MacOS/mac-updater-sparkle" --self-test
-if [ -f scripts/AppIcon.icns ]; then cp scripts/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"; fi
-codesign --force --sign "${SIGN_IDENTITY:--}" "$APP/Contents/MacOS/mac-updater"
-codesign --verify --strict "$APP/Contents/MacOS/mac-updater"
+./scripts/build-icons.sh
+cp scripts/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+codesign --force --sign "${SIGN_IDENTITY:--}" "$APP/Contents/MacOS/upmantle"
+codesign --verify --strict "$APP/Contents/MacOS/upmantle"
 codesign --force --sign "${SIGN_IDENTITY:--}" "$APP"
 codesign --verify --deep --strict "$APP"
-ditto -c -k --sequesterRsrc --keepParent "$APP" "$PWD/dist/Mac-Updater-arm64.zip"
+ditto -c -k --sequesterRsrc --keepParent "$APP" "$PWD/dist/Upmantle-arm64.zip"
 ./scripts/build-dmg.sh
 printf 'Application : %s\n' "$APP"

@@ -3,6 +3,13 @@ import AppKit
 import MacUpdaterCore
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var appearanceObservation: NSKeyValueObservation?
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        appearanceObservation = NSApp.observe(\.effectiveAppearance, options: [.initial, .new]) { app, _ in
+            let dark = app.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            app.applicationIconImage = dark ? BrandArtwork.darkApplicationImage : BrandArtwork.applicationImage
+        }
+    }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard AppRuntime.store?.busy == true else { return .terminateNow }
         let alert = NSAlert(); alert.messageText = "Une opération est en cours"
@@ -14,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
 @MainActor enum AppRuntime { static weak var store: AppStore? }
-@main struct MacUpdaterApp: App {
+@main struct UpmantleApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
     @StateObject private var store = AppStore()
     init() {
@@ -26,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
     }
     var body: some Scene {
-        Window("Mac Updater", id: "main") {
+        Window("Upmantle", id: "main") {
             MainView().environmentObject(store)
                 .preferredColorScheme(AppDesign.scheme(store.appearance))
                 .onAppear { AppRuntime.store = store }
@@ -36,9 +43,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Button("Rechercher les mises à jour") { Task { await store.scan() } }.keyboardShortcut("r").disabled(store.busy)
             }
         }
-        MenuBarExtra("Mac Updater", systemImage: "arrow.triangle.2.circlepath.circle") {
+        MenuBarExtra {
             MenuContent().environmentObject(store)
                 .preferredColorScheme(AppDesign.scheme(store.appearance))
+        } label: {
+            Image(nsImage: BrandArtwork.menuImage).renderingMode(.template).accessibilityLabel("Upmantle")
         }.menuBarExtraStyle(.window)
     }
 }
@@ -51,11 +60,11 @@ struct MenuContent: View {
             HStack(spacing: 10) {
                 BrandMark(size: 34)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Mac Updater").font(.headline)
-                    Text(store.busy ? "On s’en occupe…" : "Votre Mac, simplement.").font(.caption).foregroundStyle(.secondary)
+                    Text("Upmantle").font(.headline)
+                    Text(store.busy ? "On s’en occupe…" : "Votre Mac, simplement à jour.").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button { openApp() } label: { Image(systemName: "arrow.up.right") }.buttonStyle(.plain).help("Ouvrir Mac Updater").accessibilityLabel("Ouvrir Mac Updater")
+                Button { openApp() } label: { Image(systemName: "arrow.up.right") }.buttonStyle(.plain).help("Ouvrir Upmantle").accessibilityLabel("Ouvrir Upmantle")
             }
             VStack(alignment: .leading, spacing: 14) {
                 HStack {

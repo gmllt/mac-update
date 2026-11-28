@@ -66,6 +66,10 @@ public struct UpdateScanner: Sendable {
                 guard parts.count == 2, UpdateParsers.validName(String(parts[0])), parts[0].contains(".") else { return nil }
                 return Candidate(.vscode, String(parts[0]), current: String(parts[1]), kind: "extension", command: Command("code", ["--install-extension", String(parts[0]), "--force"], timeout: 900), note: "Version distante non comparée ; installer la dernière version.", maintenance: true)
             }
+        case .intellij:
+            for ide in JetBrainsPlugins.installations(environment: environment) {
+                items += await JetBrainsPlugins.inventory(ide, environment: environment)
+            }
         case .claude:
             let text = try await run(["--version"])
             // Homebrew-owned installations must be updated only through Homebrew.
@@ -78,7 +82,7 @@ public struct UpdateScanner: Sendable {
             return try await SparkleSupport.scan(environment: environment, policy: policy, output: output)
         case .macOS:
             let text = try await run(["--list"])
-            items = text.split(separator: "\n").filter { $0.contains("Label:") }.map { Candidate(.macOS, String($0).replacingOccurrences(of: "* Label: ", with: "").trimmingCharacters(in: .whitespaces), kind: "système", note: "Installation manuelle dans Réglages Système") }
+            items = AppleSoftwareUpdates.parse(text)
         }
         let count = items.filter { !$0.maintenance }.count
         let maintenance = items.filter(\.maintenance).count

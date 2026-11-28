@@ -1,22 +1,22 @@
 # Applications Sparkle
 
-Mac Updater détecte les applications dans `/Applications` et `~/Applications`, ainsi que dans leurs sous-dossiers directs, et utilise Sparkle pour les recherches et les installations.
+Upmantle détecte les applications dans `/Applications` et `~/Applications`, ainsi que dans leurs sous-dossiers directs, et utilise Sparkle pour les recherches et les installations.
 
 ## Détection et sélection
 
-Une application est éligible si son bundle contient Sparkle.framework, un flux HTTPS `SUFeedURL`, une clé Ed25519 `SUPublicEDKey` et une version de build. Les liens de bundles, apps App Store, composants sensibles, exclusions de l’utilisateur et Mac Updater lui-même sont écartés. Les applications répertoriées dans les artefacts des casks Homebrew installés sont laissées à Homebrew pour éviter deux chemins de mise à jour.
+Une application est éligible si son bundle contient Sparkle.framework, un flux HTTPS `SUFeedURL`, une clé Ed25519 `SUPublicEDKey` et une version de build. Les liens de bundles, apps App Store, composants sensibles, exclusions de l’utilisateur et Upmantle lui-même sont écartés. Les applications répertoriées dans les artefacts des casks Homebrew installés sont laissées à Homebrew pour éviter deux chemins de mise à jour.
 
 Les résultats Sparkle utilisent les mêmes sélection, confirmation, journaux et historique que les autres gestionnaires. L’identifiant d’autorisation contient le chemin de l’application pour distinguer deux copies portant le même nom. En CLI, `--allow-applications` inclut les applications Sparkle, sous réserve des exclusions et précontrôles.
 
 ## Moteur natif
 
-Le packaging télécharge l’archive officielle Sparkle **2.10.1**, épinglée par SHA-256 dans `scripts/prepare-sparkle.sh`. Le framework et sa licence sont inclus dans `Mac Updater.app`, avec un petit programme Swift/AppKit dans `Contents/Helpers/MacUpdaterSparkle.app`. Aucune installation de runtime ou de serveur n’est nécessaire chez l’utilisateur.
+Le packaging télécharge l’archive officielle Sparkle **2.10.1**, épinglée par SHA-256 dans `scripts/prepare-sparkle.sh`. Le framework et sa licence sont inclus dans `Upmantle.app`, avec un petit programme Swift/AppKit dans `Contents/Helpers/MacUpdaterSparkle.app`. Aucune installation de runtime ou de serveur n’est nécessaire chez l’utilisateur.
 
-Le programme utilise les API Sparkle `SPUUpdater` et `SPUStandardUserDriver` avec le bundle tiers comme hôte. Le contrôle des versions, de la compatibilité, des archives et des signatures reste réalisé par Sparkle. Mac Updater ne télécharge et ne remplace pas directement les bundles à partir d’un parseur XML maison.
+Le programme utilise les API Sparkle `SPUUpdater` et `SPUStandardUserDriver` avec le bundle tiers comme hôte. Le contrôle des versions, de la compatibilité, des archives et des signatures reste réalisé par Sparkle. Upmantle ne télécharge et ne remplace pas directement les bundles à partir d’un parseur XML maison.
 
 - `--probe <application>` : `checkForUpdateInformation`, sans installation ; JSON de version si une mise à jour compatible est trouvée.
-- `--install <application>` : interface standard Sparkle pour confirmer puis effectuer l’installation. L’app concernée peut être fermée et relancée. Les confirmations Sparkle peuvent rester nécessaires même si la CLI Mac Updater utilise `--yes`.
-- `--allow-admin` : ajouté seulement si les autorisations administrateur sont activées. Sparkle gère alors ses propres dialogues d’élévation, sans être lancé comme root ni passer dans le terminal sudo de Mac Updater. Sans ce mode, les paquets d’installation et destinations non inscriptibles sont refusés.
+- `--install <application>` : interface standard Sparkle pour confirmer puis effectuer l’installation. L’app concernée peut être fermée et relancée. Les confirmations Sparkle peuvent rester nécessaires même si la CLI Upmantle utilise `--yes`.
+- `--allow-admin` : ajouté seulement si les autorisations administrateur sont activées. Sparkle gère alors ses propres dialogues d’élévation, sans être lancé comme root ni passer dans le terminal sudo de Upmantle. Sans ce mode, les paquets d’installation et destinations non inscriptibles sont refusés.
 
 Le helper ne déclare un succès d’installation que si le numéro de build sur disque change. Une annulation, une installation différée ou non confirmée ne sont pas présentées comme une installation terminée. La recherche continue après une erreur sur une autre application ; les erreurs sont répercutées dans le bilan.
 
