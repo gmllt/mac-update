@@ -10,6 +10,14 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/upmantle-cli" "$APP/Contents/MacOS/upmantle"
 ln -sfn upmantle "$APP/Contents/MacOS/mac-updater"
 cp "$BIN_DIR/Upmantle" "$APP/Contents/MacOS/UpmantleApp"
+# SwiftPM localized resources must travel with the app and its embedded CLI.
+for RESOURCE in "$BIN_DIR"/*.bundle; do
+    [ -d "$RESOURCE" ] || continue
+    ditto "$RESOURCE" "$APP/Contents/Resources/$(basename "$RESOURCE")"
+done
+for LANGUAGE in fr en; do
+    plutil -lint "$APP/Contents/Resources/Upmantle_MacUpdaterCore.bundle/Contents/Resources/$LANGUAGE.lproj/Localizable.strings"
+done
 cp scripts/Info.plist "$APP/Contents/Info.plist"
 if [ -n "${APP_VERSION:-}" ]; then
   if [[ ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then

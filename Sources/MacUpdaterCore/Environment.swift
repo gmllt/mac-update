@@ -9,6 +9,8 @@ public struct ToolEnvironment: Sendable {
         var env = inherited
         env["HOME"] = home; env["PATH"] = paths.joined(separator: ":")
         env["LC_ALL"] = "en_US.UTF-8"; env["LANG"] = "en_US.UTF-8"
+        // Homebrew confirmation is handled by Upmantle before any selected upgrade.
+        env["HOMEBREW_NO_ASK"] = "1"
         env["HOMEBREW_NO_AUTO_UPDATE"] = "1"; env["HOMEBREW_NO_INSTALL_CLEANUP"] = "1"
         env["HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK"] = "1"
         env["HOMEBREW_NO_ENV_HINTS"] = "1"; env["HOMEBREW_NO_ANALYTICS"] = "1"

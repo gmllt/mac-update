@@ -3,6 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "Upmantle",
+    defaultLocalization: "fr",
     platforms: [.macOS(.v14)],
     products: [
         .executable(name: "Upmantle", targets: ["MacUpdater"]),
@@ -11,7 +12,7 @@ let package = Package(
         .executable(name: "upmantle-cli", targets: ["MacUpdaterCLI"]),
     ],
     targets: [
-        .target(name: "MacUpdaterCore"),
+        .target(name: "MacUpdaterCore", resources: [.process("Resources")]),
         .executableTarget(name: "MacUpdater", dependencies: ["MacUpdaterCore"]),
         .executableTarget(name: "MacUpdaterCLI", dependencies: ["MacUpdaterCore"]),
         .testTarget(name: "MacUpdaterCoreTests", dependencies: ["MacUpdaterCore"]),

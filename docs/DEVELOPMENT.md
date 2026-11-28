@@ -43,3 +43,11 @@ Les livrables sont créés dans `dist/`, exclu du dépôt. Pour installer la CLI
 ## Identité et compatibilité
 
 Voir [l’identité Upmantle](DESIGN.md) pour les assets, le suivi des thèmes et les identifiants conservés. Le produit CLI SwiftPM s’appelle `upmantle-cli` ; le packaging l’installe comme `upmantle` et maintient l’alias `mac-updater`. Les chemins des modules internes et des données existantes ne sont pas renommés.
+
+### Recherches concurrentes
+
+`SearchScheduler` lance au maximum quatre sources indépendantes et transmet les résultats sur le MainActor. L’application et le CLI partagent cet ordonnanceur. L’ordre final des candidats reste celui des gestionnaires, indépendamment de l’ordre de fin des recherches. Les journaux identifient chaque fragment par sa source ; l’historique et les compteurs sont modifiés séquentiellement.
+
+L’arrêt n’interrompt pas les processus déjà lancés : il empêche le démarrage des recherches en attente. Un délai dépassé conserve cette politique d’arrêt. L’actualisation Homebrew précède toujours son propre `outdated` (dans le CLI, l’actualisation séparée précède la phase concurrente). Les installations et nettoyages restent séquentiels.
+
+Le calcul des échéances, les langues et les contraintes de fonctionnement sont décrits dans [SCHEDULING.md](SCHEDULING.md). Pour exercer le coordinateur graphique sans recherches réelles après un build Debug : `.build/out/Products/Debug/Upmantle --test-background-services`. Pour des aperçus en langue explicite sans modifier les préférences : `UPMANTLE_PREVIEW_LANGUAGE=fr ./scripts/render-ui.sh /tmp/upmantle-fr` (ou `en`).

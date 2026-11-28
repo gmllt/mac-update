@@ -123,3 +123,29 @@ Interface mate, trois indicateurs sur l’accueil, informations techniques dépl
 - Icônes d’application bleue/graphite avec dégradé discret ; symbole de menu monochrome Template inchangé.
 - 33 tests Swift et 4 tests de packaging passés ; maquettes des six destinations dans les deux thèmes, états vides/erreur et petite fenêtre générés sans lancer d’opération.
 - Guide UX/UI, tokens et consignes de transmission disponibles dans docs/design ; export reproductible avec scripts/export-design-kit.py.
+
+### Correction de la recherche Homebrew
+
+- Diagnostic local : `outdated --json=v2 --greedy` retournait zéro candidat avec le catalogue en cache ; après `brew update`, une formule et deux casks ont été détectés. Aucun paquet installé n’a été modifié.
+- La recherche graphique actualise désormais le catalogue avant de lire les candidats. Un échec d’actualisation est signalé comme erreur ; le CLI conserve son actualisation séparée et `--no-refresh`.
+- Casks mis à jour individuellement avec `--greedy` ; invite Homebrew désactivée via `HOMEBREW_NO_ASK=1`, confirmations Upmantle et autorisations ciblées conservées.
+- 36 tests Swift passés, dont trois nouveaux tests de régression (ordre update/outdated, échec de refresh, absence de double refresh CLI). Le plugin Testing des CLT locales a nécessité `-Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing`.
+- Parseur réel vérifié sur la sortie Homebrew locale capturée : trois candidats, versions et commandes ciblées correctes.
+- Application Release et DMG reconstruits ; signature et intégrité du DMG vérifiées.
+- Sources publiques Pearcleaner consultées pour comparaison ; aucun code repris.
+
+### Recherches parallèles bornées
+
+- Jusqu’à quatre gestionnaires recherchés en parallèle, GUI et CLI ; résultats, compteurs et historique traités séquentiellement.
+- Logs de recherche préfixés par source, progression à chaque résultat, ordre final des candidats stable.
+- Arrêt : drainage des recherches actives, sans démarrer les recherches en attente. Installations et nettoyages inchangés, séquentiels.
+- 39 tests Swift passés, dont trois tests de concurrence : chevauchement avec limite respectée, arrêt de la file et isolation des erreurs. Les tests utilisent des tâches de démonstration, sans commandes réelles.
+
+### Planification et français/anglais
+
+- Vérification à l’ouverture activée par défaut ; récurrence et notifications disponibles en opt-in. Intervalles libres et créneaux multiples quotidiens/hebdomadaires/mensuels/annuels/ponctuels.
+- 47 tests Swift et 6 tests Python passés. Couverture des changements d’heure, 29 février, jours inexistants, créneaux multiples, persistance et déduplication des notifications, y compris après une recherche partielle.
+- Vérification d’intégration du vrai coordinateur AppStore via `Upmantle --test-background-services` en Debug : report pendant opération/confirmation/alerte, rattrapage unique, conflit de verrou et nouvelle tentative différée, vérification de lancement sans récurrence. Recherche simulée ; aucune commande, notification, écriture d’historique ou de préférences réelle.
+- Six écrans et planificateurs intervalle/calendrier contrôlés dans les deux thèmes ; bascule FR → EN sur la même fenêtre, avec rafraîchissement natif du panneau latéral. Les préférences réelles sont préservées par les aperçus.
+- Ressources fr/en embarquées et vérifiées dans le packaging ; aide CLI du binaire empaqueté testée dans les deux langues sans lancer d’opération.
+- Notifications natives avec autorisation opt-in, affichage au premier plan et ouverture de la fenêtre au clic ; la livraison effective dépend des autorisations et de la concentration macOS, sans envoi de notification de test.

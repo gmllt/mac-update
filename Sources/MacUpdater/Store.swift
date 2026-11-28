@@ -4,6 +4,7 @@ import UserNotifications
 import MacUpdaterCore
 
 @MainActor final class AppStore: ObservableObject {
+    private let persistsPreferences: Bool
     @Published var managers: [ManagerState] = []
     @Published var items: [Candidate] = []
     @Published var selected = Set<String>()
@@ -35,6 +36,32 @@ import MacUpdaterCore
     @AppStorage("exclusions") var exclusionsText = ""
     @AppStorage("notifications") var notifications = false
     @AppStorage("appearance") var appearance = "system"
+    @Published var languagePreference = UserDefaults.standard.string(forKey: "languagePreference") ?? "system" {
+        didSet { if persistsPreferences { UserDefaults.standard.set(languagePreference, forKey: "languagePreference") } }
+    }
+    @Published var schedule: SearchSchedule = {
+        guard let data = UserDefaults.standard.data(forKey: "searchSchedule"),
+              let value = try? JSONDecoder().decode(SearchSchedule.self, from: data) else { return SearchSchedule() }
+        return value
+    }() {
+        didSet {
+            if persistsPreferences, let data = try? JSONEncoder().encode(schedule) { UserDefaults.standard.set(data, forKey: "searchSchedule") }
+            if backgroundServicesStarted { rescheduleSearch() }
+        }
+    }
+    @Published var nextAutomaticSearch: Date?
+    #if DEBUG
+    var automaticSearchOverride: (() async -> Bool)?
+    #endif
+    var searchTimer: Timer?
+    var backgroundServicesStarted = false
+    var pendingUpdateNotification: String?
+    var automaticSearchDue = false
+    var automaticSearchRunning = false
+    var automaticSearchRetryAfter: Date?
+    var scheduleTimeZone = TimeZone.autoupdatingCurrent.identifier
+    var lastScheduleTick = Date()
+    @AppStorage("lastNotifiedUpdates") var lastNotifiedUpdates = ""
     private var sessionLogURL: URL?
     private var sessionHandle: FileHandle?
     private let runner = CommandRunner()
@@ -46,7 +73,9 @@ import MacUpdaterCore
     var progress: Double { total == 0 ? 0 : Double(completed) / Double(total) }
     var storage: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/MacUpdater") }
     var logs: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/MacUpdater") }
-    init() {
+    init(preview: Bool = false) {
+        persistsPreferences = !preview
+        if preview { schedule = SearchSchedule(); languagePreference = "system"; detect(); return }
         do {
             try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             if FileManager.default.fileExists(atPath: storage.appendingPathComponent("history.json").path) {
@@ -67,10 +96,10 @@ import MacUpdaterCore
         } else { brewText = "" }
         diskFree = Disk.available()
     }
-    func begin(_ title: String, total: Int) -> Bool {
+    func begin(_ title: String, total: Int, silentIfLocked: Bool = false) -> Bool {
         guard !busy else { return false }
         do {
-            guard try operationLock.acquire(directory: storage) else { self.error = "Une opération Upmantle est déjà en cours (interface ou CLI)."; return false }
+            guard try operationLock.acquire(directory: storage) else { if !silentIfLocked { self.error = "Une opération Upmantle est déjà en cours (interface ou CLI)." }; return false }
             try FileManager.default.createDirectory(at: logs, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
             let url = logs.appendingPathComponent("\(ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-"))-\(UUID().uuidString.prefix(6)).log")
             guard FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600]) else { throw CocoaError(.fileWriteUnknown) }
@@ -104,21 +133,22 @@ import MacUpdaterCore
         history.insert(OperationRecord(date: start, title: title, command: command, status: status, duration: Date().timeIntervalSince(start), logFile: sessionLogURL?.path ?? "", diskDelta: delta), at: 0)
         do { try JSONEncoder().encode(history).write(to: storage.appendingPathComponent("history.json"), options: .atomic) } catch { self.error = "Sauvegarde de l’historique : \(error.localizedDescription)" }
     }
-    func finish(_ title: String) {
+    func finish(_ title: String, notifyCompletion: Bool = true) {
         operationLock.release()
         current = title; busy = false; diskFree = Disk.available()
         append("\n\(title)\n")
         try? sessionHandle?.close(); sessionHandle = nil
-        if notifications {
-            let content = UNMutableNotificationContent(); content.title = "Upmantle"; content.body = title
+        if notifications && notifyCompletion {
+            let content = UNMutableNotificationContent(); content.title = "Upmantle"; content.body = L10n.display(title)
             UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)) { _ in }
         }
     }
     private func scanManager(_ manager: Manager) async throws -> ScanResult {
+        if let index = managers.firstIndex(where: { $0.manager == manager }) { managers[index].detail = "Recherche en cours…" }
         let (events, continuation) = AsyncStream<String>.makeStream()
         let consumer = Task { for await text in events { self.append(text) } }
         do {
-            let result = try await UpdateScanner().scan(manager, environment: environment, brewText: brewText, policy: policy) { text in continuation.yield(text) }
+            let result = try await UpdateScanner().scan(manager, environment: environment, brewText: brewText, policy: policy, refreshHomebrew: manager == .brew) { text in continuation.yield("[\(manager.title)] " + text) }
             continuation.finish(); await consumer.value
             return result
         } catch {
@@ -127,33 +157,46 @@ import MacUpdaterCore
             throw error
         }
     }
-    func scan() async {
+    @discardableResult func scan(automatic: Bool = false) async -> Bool {
+        guard !busy else { return false }
         detect()
         let available = managers.filter { $0.path != nil }
-        guard begin("Recherche des mises à jour", total: available.count) else { return }
+        guard begin("Recherche des mises à jour", total: available.count, silentIfLocked: automatic) else { return false }
         items = []; selected = []; lastScanFailures = 0; lastScan = nil
         var failures = 0
-        for state in available {
-            if stopRequested { break }
-            current = "Recherche · \(state.manager.title)"
+        current = "Recherche · jusqu’à 4 sources en parallèle"
+        await SearchScheduler.run(available.map(\.manager), operation: { manager in
             let start = Date()
             do {
-                let result = try await scanManager(state.manager)
-                items += result.items
-                failures += result.failures
-                if let index = managers.firstIndex(where: { $0.manager == state.manager }) { managers[index].detail = result.detail }
-                record(title: current, command: "Recherche \(state.manager.rawValue)", status: result.failures == 0 ? 0 : 1, start: start)
+                let result = try await self.scanManager(manager)
+                return SearchOutcome(manager: manager, started: start, result: result)
             } catch {
-                failures += 1; append("\nErreur : \(error)\n")
-                if let index = managers.firstIndex(where: { $0.manager == state.manager }) { managers[index].detail = "Échec de recherche · voir journal" }
-                record(title: current, command: "Recherche \(state.manager.rawValue)", status: 1, start: start)
+                return SearchOutcome(manager: manager, started: start, error: String(describing: error), errorCode: (error as NSError).code)
             }
-            completed += 1
-        }
+        }, shouldStop: { self.stopRequested }, receive: { outcome in
+            let title = "Recherche · \(outcome.manager.title)"
+            if let result = outcome.result {
+                self.items += result.items
+                failures += result.failures
+                if let index = self.managers.firstIndex(where: { $0.manager == outcome.manager }) { self.managers[index].detail = result.detail }
+                self.record(title: title, command: "Recherche \(outcome.manager.rawValue)", status: result.failures == 0 ? 0 : 1, start: outcome.started)
+            } else {
+                failures += 1
+                self.append("\n[\(outcome.manager.title)] Erreur : \(outcome.error ?? "inconnue")\n")
+                if let index = self.managers.firstIndex(where: { $0.manager == outcome.manager }) { self.managers[index].detail = "Échec de recherche · voir journal" }
+                self.record(title: title, command: "Recherche \(outcome.manager.rawValue)", status: 1, start: outcome.started)
+            }
+            self.completed += 1
+        })
+        // Completion order varies; presentation and installation order must not.
+        items = available.flatMap { state in items.filter { $0.manager == state.manager } }
         lastScanFailures = failures
         if !stopRequested { lastScan = Date() }
         selected = Set(updatable.map(\.id))
-        finish(stopRequested ? "Recherche interrompue" : "Recherche terminée · \(updatesCount) mise(s) à jour · \(failures) erreur(s)")
+        finish(stopRequested ? "Recherche interrompue" : "Recherche terminée · \(updatesCount) mise(s) à jour · \(failures) erreur(s)", notifyCompletion: !automatic)
+        if !stopRequested { notifyAboutAvailableUpdates() }
+        if !automatic, backgroundServicesStarted { rescheduleSearch() }
+        return true
     }
     func prepareUpdates(all: Bool = false) {
         pending = all ? updatable : items.filter { selected.contains($0.id) && policy.reason($0) == nil }

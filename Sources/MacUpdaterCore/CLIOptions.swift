@@ -27,7 +27,7 @@ public struct CLIOptions: Equatable {
         if (restart || agreeToAppleLicense) && !allowSudo && !help { throw NSError(domain: "MacUpdaterCLI", code: 64, userInfo: [NSLocalizedDescriptionKey: "--restart et --agree-to-apple-license nécessitent --allow-sudo."]) }
         if !help && !all && !dryRun { throw NSError(domain: "MacUpdaterCLI", code: 64, userInfo: [NSLocalizedDescriptionKey: "Utiliser --all pour mettre à jour, ou --dry-run pour prévisualiser."]) }
     }
-    public static let usage = """
+    public static var usage: String { L10n.text("""
     Usage : upmantle --all [--yes] [--allow-applications] [--allow-sudo] [--restart] [--agree-to-apple-license] [--no-refresh]
             upmantle --dry-run [--allow-applications] [--allow-sudo] [--restart] [--agree-to-apple-license] [--no-refresh]
 
@@ -46,5 +46,5 @@ public struct CLIOptions: Equatable {
     Aucun redémarrage automatique sans --restart. Aucun nettoyage de cache.
     Codes : 0 succès, 1 erreur, 2 éléments bloqués, 64 arguments invalides,
             75 autre opération en cours, 126 root interdit.
-    """
+    """) }
 }

@@ -8,9 +8,9 @@ public struct ScanResult: Sendable {
 public struct UpdateScanner: Sendable {
     public let runner: CommandRunner
     public init(runner: CommandRunner = CommandRunner()) { self.runner = runner }
-    public func scan(_ manager: Manager, environment: ToolEnvironment, brewText: String, policy: SafetyPolicy = SafetyPolicy(), output: @escaping @Sendable (String) -> Void) async throws -> ScanResult {
-        func run(_ args: [String], accepted: Set<Int32> = [0]) async throws -> String {
-            let command = Command(manager.executable, args)
+    public func scan(_ manager: Manager, environment: ToolEnvironment, brewText: String, policy: SafetyPolicy = SafetyPolicy(), refreshHomebrew: Bool = false, output: @escaping @Sendable (String) -> Void) async throws -> ScanResult {
+        func run(_ args: [String], accepted: Set<Int32> = [0], timeout: TimeInterval = 300) async throws -> String {
+            let command = Command(manager.executable, args, timeout: timeout)
             output("\n> \(command.display)\n")
             let result = await runner.run(command, environment: environment, output: output)
             guard accepted.contains(result.status), !result.timedOut else { throw NSError(domain: "MacUpdater", code: Int(result.status), userInfo: [NSLocalizedDescriptionKey: "\(manager.title) : code \(result.status). \(result.stderr.suffix(800))"]) }
@@ -19,7 +19,10 @@ public struct UpdateScanner: Sendable {
         var items: [Candidate] = []
         switch manager {
         case .brew:
-            items = try UpdateParsers.brew(await run(["outdated", "--json=v2", "--greedy"]))
+            // GUI searches refresh metadata just like the CLI, which refreshes separately.
+            // A failed refresh must remain an error, never a misleading "up to date" result.
+            if refreshHomebrew { _ = try await run(["update"], timeout: 600) }
+            items = try UpdateParsers.brew(await run(["outdated", "--json=v2", "--greedy"], timeout: 600))
         case .mas:
             let text = try await run(["outdated"])
             items = UpdateParsers.mas(text)

@@ -8,7 +8,7 @@ import MacUpdaterCore
     static func render(to directory: URL) {
         do { try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true) } catch { fatalError("Preview output: \(error)") }
         let application = NSApplication.shared
-        let store = AppStore()
+        let store = AppStore(preview: true)
         store.managers = Manager.allCases.map { ManagerState($0, path: $0 == .cargo ? nil : "/example/\($0.executable)", detail: $0 == .cargo ? "Non installé" : "Détecté · dernière recherche terminée") }
         store.diskFree = 186 * 1_073_741_824
         store.recovered = 3_435_973_836
@@ -34,10 +34,17 @@ import MacUpdaterCore
         for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
             application.appearance = NSAppearance(named: appearance)
             for page in Page.allCases {
+                if page == .settings {
+                    store.schedule.enabled = true; store.schedule.mode = .calendar
+                    var morning = CalendarSearchRule(); morning.frequency = .weekly
+                    var evening = CalendarSearchRule(); evening.hour = 18; evening.minute = 30
+                    store.schedule.rules = [morning, evening]
+                    store.nextAutomaticSearch = store.schedule.nextDate(after: Date())
+                }
                 store.busy = page == .updates
                 store.completed = 1; store.total = 5
                 store.current = store.busy ? "Mise à jour · ripgrep" : "Prêt"
-                let view = MainView(initialPage: page, logsInitiallyVisible: page == .updates).environmentObject(store).environment(\.controlActiveState, .key)
+                let view = MainView(initialPage: page, logsInitiallyVisible: page == .updates).environmentObject(store).environment(\.controlActiveState, .key).environment(\.locale, Locale(identifier: L10n.currentLanguage))
                 let host = NSHostingView(rootView: view)
                 let window = NSWindow(contentRect: NSRect(x: -20000, y: 20000, width: 1120, height: 800), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
                 window.title = "Upmantle"
@@ -113,6 +120,36 @@ import MacUpdaterCore
             store.lastScan = nil; store.lastScanFailures = 0
             snapshot(MainView().environmentObject(store), to: directory.appendingPathComponent(name + "-compact.png"), width: 940, height: 680)
         }
+        // Calendar/interval settings rendered directly so every control can be inspected.
+        for (name, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
+            application.appearance = NSAppearance(named: appearance)
+            for mode in [SearchSchedule.Mode.calendar, .interval] {
+                store.schedule.mode = mode
+                store.nextAutomaticSearch = store.schedule.nextDate(after: Date())
+                snapshot(Form { ScheduleSettingsView() }.formStyle(.grouped).environmentObject(store).environment(\.locale, Locale(identifier: L10n.currentLanguage)), to: directory.appendingPathComponent(name + "-schedule-" + mode.rawValue + ".png"), width: 850, height: 700)
+            }
+        }
+        // Verify a live language switch in the same window, without writing defaults.
+        let savedArguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        let savedLanguage = ProcessInfo.processInfo.environment["UPMANTLE_PREVIEW_LANGUAGE"]
+        unsetenv("UPMANTLE_PREVIEW_LANGUAGE")
+        application.appearance = NSAppearance(named: .aqua)
+        let languageHost = NSHostingView(rootView: LocalizedPreviewRoot(store: store))
+        let languageWindow = NSWindow(contentRect: NSRect(x: -20000, y: 20000, width: 1120, height: 800), styleMask: [.titled, .resizable], backing: .buffered, defer: false)
+        languageWindow.contentView = languageHost; languageWindow.orderFront(nil)
+        for language in ["fr", "en"] {
+            var arguments = savedArguments; arguments["languagePreference"] = language
+            UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+            store.languagePreference = language
+            RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+            languageHost.layoutSubtreeIfNeeded()
+            let bitmap = languageHost.bitmapImageRepForCachingDisplay(in: languageHost.bounds)!
+            languageHost.cacheDisplay(in: languageHost.bounds, to: bitmap)
+            try! bitmap.representation(using: .png, properties: [:])!.write(to: directory.appendingPathComponent("language-transition-" + language + ".png"))
+        }
+        languageWindow.orderOut(nil)
+        UserDefaults.standard.setVolatileDomain(savedArguments, forName: UserDefaults.argumentDomain)
+        if let savedLanguage { setenv("UPMANTLE_PREVIEW_LANGUAGE", savedLanguage, 1) }
         print("UI previews: \(directory.path)")
     }
     private static func snapshot<V: View>(_ view: V, to url: URL, width: CGFloat = 1120, height: CGFloat = 800) {
@@ -144,5 +181,12 @@ import MacUpdaterCore
         } catch { print("Compositor capture unavailable: \(error.localizedDescription)") }
     }
 
+}
+private struct LocalizedPreviewRoot: View {
+    @ObservedObject var store: AppStore
+    var body: some View {
+        MainView().environmentObject(store)
+            .environment(\.locale, Locale(identifier: L10n.language(preference: store.languagePreference)))
+    }
 }
 #endif

@@ -10,7 +10,7 @@ public enum UpdateParsers {
                 let current = (row["installed_versions"] as? [String])?.joined(separator: ", ") ?? (row["installed_version"] as? String ?? "")
                 let latest = row["current_version"] as? String ?? ""
                 // Formula dependencies must be inspected before executing; see preflight.
-                result.append(Candidate(.brew, name, current: current, latest: latest, kind: kind, command: Command("brew", ["upgrade", flag, name], timeout: 3600)))
+                result.append(Candidate(.brew, name, current: current, latest: latest, kind: kind, command: Command("brew", ["upgrade"] + (kind == "cask" ? ["--greedy"] : []) + [flag, name], timeout: 3600)))
             }
         }
         return result

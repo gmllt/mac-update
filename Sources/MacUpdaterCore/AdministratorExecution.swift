@@ -9,7 +9,7 @@ public enum AdministratorExecution {
         if item.manager == .macOS { return AppleSoftwareUpdates.supports(item) }
         guard let command = item.command else { return false }
         if item.manager == .brew {
-            return item.kind == "cask" && command.executable == "brew" && command.arguments == ["upgrade", "--cask", item.name]
+            return item.kind == "cask" && command.executable == "brew" && (["upgrade", "--cask", item.name] == command.arguments || ["upgrade", "--greedy", "--cask", item.name] == command.arguments)
         }
         if item.manager == .mas {
             return command.executable == "mas" && command.arguments.count == 2 && command.arguments[0] == "upgrade" && command.arguments[1].range(of: #"^[0-9]+$"#, options: .regularExpression) != nil

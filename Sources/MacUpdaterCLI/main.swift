@@ -27,7 +27,7 @@ final class Console: @unchecked Sendable {
         do { exit(try await run()) }
         catch { FileHandle.standardError.write(Data("\(error.localizedDescription)\n".utf8)); exit(1) }
     }
-    static func run() async throws -> Int32 {
+    @MainActor static func run() async throws -> Int32 {
         let options: CLIOptions
         do { options = try CLIOptions(arguments: Array(CommandLine.arguments.dropFirst())) }
         catch { FileHandle.standardError.write(Data("\(error.localizedDescription)\n\(CLIOptions.usage)\n".utf8)); return 64 }
@@ -68,21 +68,35 @@ final class Console: @unchecked Sendable {
             catch { errors += 1; console.write("Brewfile illisible : \(error)\n") }
         }
         var items: [Candidate] = []
-        for manager in Manager.allCases {
-            guard environment.managerPath(manager) != nil else { console.write("\(manager.title) : absent\n"); continue }
+        let available = Manager.allCases.filter { manager in
+            if environment.managerPath(manager) != nil { return true }
+            console.write("\(manager.title) : absent\n"); return false
+        }
+        let scanPolicy = policy, scanBrewText = brewText
+        var scanTimedOut = false
+        await SearchScheduler.run(available, operation: { manager in
             let start = Date()
             do {
-                let result = try await UpdateScanner().scan(manager, environment: environment, brewText: brewText, policy: policy, output: { console.write($0) })
-                items += result.items
-                errors += result.failures
-                console.write("\n\(manager.title) : \(result.detail)\n")
-                try record("CLI · recherche \(manager.title)", command: "Recherche \(manager.rawValue)", status: result.failures == 0 ? 0 : 1, start: start)
+                let result = try await UpdateScanner().scan(manager, environment: environment, brewText: scanBrewText, policy: scanPolicy) { console.write("[\(manager.title)] " + $0) }
+                return SearchOutcome(manager: manager, started: start, result: result)
             } catch {
-                errors += 1; console.write("\nÉchec recherche \(manager.title) : \(error)\n")
-                try record("CLI · recherche \(manager.title)", command: "Recherche \(manager.rawValue)", status: 1, start: start)
-                if (error as NSError).code == 124 { return 1 }
+                return SearchOutcome(manager: manager, started: start, error: String(describing: error), errorCode: (error as NSError).code)
             }
-        }
+        }, shouldStop: { scanTimedOut }, receive: { outcome in
+            if let result = outcome.result {
+                items += result.items; errors += result.failures
+                console.write("\n\(outcome.manager.title) : \(result.detail)\n")
+            } else {
+                errors += 1
+                console.write("\nÉchec recherche \(outcome.manager.title) : \(outcome.error ?? "inconnue")\n")
+                if outcome.errorCode == 124 { scanTimedOut = true }
+            }
+            do {
+                try record("CLI · recherche \(outcome.manager.title)", command: "Recherche \(outcome.manager.rawValue)", status: outcome.result.map { $0.failures == 0 ? 0 : 1 } ?? 1, start: outcome.started)
+            } catch { errors += 1; console.write("Historique : \(error)\n") }
+        })
+        if scanTimedOut { return 1 }
+        items = available.flatMap { manager in items.filter { $0.manager == manager } }
         if options.allowApplications { policy.approvedApplications.formUnion(items.filter { $0.kind == "cask" || $0.manager == .mas || $0.manager == .sparkle }.map(\.id)) }
         var plan: [Candidate] = []
         for item in items {

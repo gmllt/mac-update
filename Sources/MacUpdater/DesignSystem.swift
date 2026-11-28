@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import MacUpdaterCore
 
 /// Shared visual tokens. Surfaces and text adapt to the effective macOS appearance.
 enum AppDesign {
@@ -88,7 +89,7 @@ struct StatusBadge: View {
     let title: String
     let status: VisualStatus
     var body: some View {
-        Label(title, systemImage: status.symbol)
+        Label(L10n.display(title), systemImage: status.symbol)
             .font(.system(size: 11, weight: .medium))
             .foregroundStyle(status.color)
             .padding(.horizontal, 8).padding(.vertical, 4)
@@ -108,21 +109,21 @@ struct RunPanel: View {
                 if store.busy { ProgressView().controlSize(.small).frame(width: 18) }
                 else { Image(systemName: "checkmark.circle").foregroundStyle(.secondary).frame(width: 18) }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(store.current).font(.callout.weight(.medium)).lineLimit(1).help(store.current)
-                    if store.busy { Text("\(store.completed) sur \(store.total) opérations terminées").font(.caption).foregroundStyle(.secondary).monospacedDigit() }
+                    Text(L10n.display(store.current)).font(.callout.weight(.medium)).lineLimit(1).help(L10n.display(store.current))
+                    if store.busy { Text(L10n.text("%@ sur %@ opérations terminées", String(describing: store.completed), String(describing: store.total))).font(.caption).foregroundStyle(.secondary).monospacedDigit() }
                 }
                 Spacer(minLength: 12)
                 if store.busy {
-                    Button(store.stopRequested ? "Arrêt demandé" : "Arrêter après l’opération") { store.stopRequested = true }.disabled(store.stopRequested).controlSize(.small)
+                    Button(store.stopRequested ? L10n.text("Arrêt demandé") : store.current.hasPrefix("Recherche") ? L10n.text("Arrêter les recherches suivantes") : L10n.text("Arrêter après l’opération")) { store.stopRequested = true }.disabled(store.stopRequested).controlSize(.small)
                 }
                 Button { withAnimation(reduceMotion ? nil : AppDesign.motion) { showLogs.toggle() } } label: {
-                    Label(showLogs ? "Masquer le journal" : "Journal", systemImage: "rectangle.and.text.magnifyingglass")
-                }.buttonStyle(.bordered).controlSize(.small).help("Afficher ou masquer le journal")
+                    Label(showLogs ? L10n.text("Masquer le journal") : L10n.text("Journal"), systemImage: "rectangle.and.text.magnifyingglass")
+                }.buttonStyle(.bordered).controlSize(.small).help(L10n.text("Afficher ou masquer le journal"))
             }
             if store.busy {
                 HStack(spacing: 12) {
                     ProgressView(value: store.progress).tint(AppDesign.accent)
-                    Text("\(Int(store.progress * 100)) %").font(.caption).monospacedDigit().foregroundStyle(.secondary).frame(width: 40, alignment: .trailing)
+                    Text(L10n.text("%@ %", String(describing: Int(store.progress * 100)))).font(.caption).monospacedDigit().foregroundStyle(.secondary).frame(width: 40, alignment: .trailing)
                 }
                 .animation(reduceMotion ? nil : AppDesign.motion, value: store.completed)
             }
@@ -130,7 +131,7 @@ struct RunPanel: View {
                 ScrollViewReader { proxy in
                     ScrollView {
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(store.log.isEmpty ? "Aucune opération dans cette session." : store.log)
+                            Text(store.log.isEmpty ? L10n.text("Aucune opération dans cette session.") : store.log)
                                 .font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             Color.clear.frame(height: 1).id("end")
@@ -142,9 +143,9 @@ struct RunPanel: View {
                     .onChange(of: store.log) { _, _ in proxy.scrollTo("end") }
                 }
                 HStack {
-                    Text("Journal complet conservé sur disque").font(.caption).foregroundStyle(.secondary)
+                    Text(L10n.text("Journal complet conservé sur disque")).font(.caption).foregroundStyle(.secondary)
                     Spacer()
-                    Button("Ouvrir les journaux", systemImage: "folder") { NSWorkspace.shared.open(store.logs) }.controlSize(.small)
+                    Button(L10n.text("Ouvrir les journaux"), systemImage: "folder") { NSWorkspace.shared.open(store.logs) }.controlSize(.small)
                 }
             }
         }.padding(.horizontal, 20).padding(.vertical, 14)

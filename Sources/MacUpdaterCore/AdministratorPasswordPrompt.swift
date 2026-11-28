@@ -5,14 +5,14 @@ public enum AdministratorPasswordPrompt {
         let application = NSApplication.shared
         if Bundle.main.bundleURL.pathExtension != "app" { application.setActivationPolicy(.accessory) }
         let alert = NSAlert()
-        alert.messageText = volumeOwner ? "Upmantle — mise à jour Apple" : "Upmantle — autorisation sudo"
+        alert.messageText = volumeOwner ? L10n.text("Upmantle — mise à jour Apple") : L10n.text("Upmantle — autorisation sudo")
         alert.informativeText = volumeOwner
-            ? "\(operation)\n\nApple demande le mot de passe de votre compte macOS propriétaire du volume. Touch ID ne remplace pas cette autorisation. Le mot de passe est transmis directement à l’outil Apple, sans enregistrement ni journalisation."
-            : "\(operation)\n\nSaisissez le mot de passe de votre compte macOS pour autoriser sudo. Il ne sera ni enregistré ni ajouté aux journaux."
-        alert.addButton(withTitle: "Autoriser")
-        alert.addButton(withTitle: "Annuler")
+            ? L10n.text("%@\n\nApple demande le mot de passe de votre compte macOS propriétaire du volume. Touch ID ne remplace pas cette autorisation. Le mot de passe est transmis directement à l’outil Apple, sans enregistrement ni journalisation.", String(describing: operation))
+            : L10n.text("%@\n\nSaisissez le mot de passe de votre compte macOS pour autoriser sudo. Il ne sera ni enregistré ni ajouté aux journaux.", String(describing: operation))
+        alert.addButton(withTitle: L10n.text("Autoriser"))
+        alert.addButton(withTitle: L10n.text("Annuler"))
         let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 26))
-        field.placeholderString = "Mot de passe macOS"
+        field.placeholderString = L10n.text("Mot de passe macOS")
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
         application.activate(ignoringOtherApps: true)

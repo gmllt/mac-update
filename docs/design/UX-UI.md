@@ -13,7 +13,7 @@ Référence consultée : https://dribbble.com/shots/27422828-Mya-AI-Agent-Summar
 - **Nettoyage** : espace disponible, résultat précédent, choix standard/approfondi et prévisualisation. Liste des caches et explications dépliables. Confirmation obligatoire avant toute suppression.
 - **Brewfile** : liste lisible des déclarations, ouverture dans l’éditeur ; chemin et texte brut dépliables. Aucune synchronisation ou installation fictive : le fichier est lu sans exécuter Ruby.
 - **Historique** : liste chronologique, résultat et date ; commande et code de sortie à la demande. Accès aux journaux.
-- **Paramètres** : formulaire macOS, apparence/notifications puis autorisations et protection. PATH et environnement dépliables.
+- **Paramètres** : formulaire macOS, langue et apparence système par défaut, notifications, puis recherches automatiques (ouverture, intervalle ou créneaux multiples), autorisations et protection. PATH et environnement dépliables. Aucune installation planifiée.
 - **Barre des menus** : raccourcis et état, symbole monochrome Template Image sans fond.
 
 ## Système visuel
