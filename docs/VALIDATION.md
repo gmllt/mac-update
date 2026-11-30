@@ -161,4 +161,4 @@ Interface mate, trois indicateurs sur l’accueil, informations techniques dépl
 - Cask et modèle renommés en `upmantle`, archive publique 1.3.1 et checksum conservés.
 - Métadonnée officielle `cask_renames.json` : `mac-updater` → `upmantle`. Les autres renommages sont préservés et les anciens alias vers mac-updater sont aplatis.
 - Documentation et workflow de synchronisation mis à jour ; l’alias CLI mac-updater et les identifiants de préférences restent inchangés.
-- 11 tests de packaging passés, y compris refus de rétrogradation lors du premier renommage et rejet des métadonnées conflictuelles. Nouveau cask chargé par `brew info --cask --json=v2` ; aucune installation ni migration exécutée sur le Mac.
+- 11 tests de packaging passés, y compris refus de rétrogradation lors du premier renommage et rejet des métadonnées conflictuelles. Syntaxe Ruby du nouveau cask et cibles JSON de migration validées. La commande `brew info` locale refuse un chemin absolu comme nom de cask ; aucun chargement via cette commande n’est revendiqué. Aucune installation ni migration exécutée sur le Mac.
