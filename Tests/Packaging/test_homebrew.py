@@ -32,7 +32,7 @@ class CaskTests(unittest.TestCase):
         self.assertIn('cask "mac-updater"', cask)
         self.assertIn('app "Upmantle.app"', cask)
         self.assertIn('target: "mac-updater"', cask)
-        self.assertIn('https://github.com/gmllt/mac-update', cask)
+        self.assertIn('https://github.com/gmllt/upmantle', cask)
 
     def test_invalid_input_never_becomes_ruby(self):
         for version in ["v1.0.0", "1.0.0-rc1", '1.0.0";system("id")', "01.0.0"]:

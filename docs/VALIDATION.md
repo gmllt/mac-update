@@ -149,3 +149,9 @@ Interface mate, trois indicateurs sur l’accueil, informations techniques dépl
 - Six écrans et planificateurs intervalle/calendrier contrôlés dans les deux thèmes ; bascule FR → EN sur la même fenêtre, avec rafraîchissement natif du panneau latéral. Les préférences réelles sont préservées par les aperçus.
 - Ressources fr/en embarquées et vérifiées dans le packaging ; aide CLI du binaire empaqueté testée dans les deux langues sans lancer d’opération.
 - Notifications natives avec autorisation opt-in, affichage au premier plan et ouverture de la fenêtre au clic ; la livraison effective dépend des autorisations et de la concentration macOS, sans envoi de notification de test.
+
+### Migration vers le dépôt upmantle — 1.3.1
+
+- Historique Git et livrables transférés dans les nouveaux répertoires de l’application et du tap ; remote et liens publics dirigés vers `gmllt/upmantle`.
+- Correction du packaging des langues : prise en charge des bundles plats du moteur SwiftPM natif et des bundles macOS structurés de Swift Build. Deux tests couvrent les deux formats et l’absence d’une langue.
+- 47 tests Swift et 8 tests de packaging passés depuis le nouveau chemin ; anciens caches absolus régénérés. Les tags précédents restent conservés.

@@ -15,9 +15,7 @@ for RESOURCE in "$BIN_DIR"/*.bundle; do
     [ -d "$RESOURCE" ] || continue
     ditto "$RESOURCE" "$APP/Contents/Resources/$(basename "$RESOURCE")"
 done
-for LANGUAGE in fr en; do
-    plutil -lint "$APP/Contents/Resources/Upmantle_MacUpdaterCore.bundle/Contents/Resources/$LANGUAGE.lproj/Localizable.strings"
-done
+./scripts/validate-localizations.sh "$APP/Contents/Resources/Upmantle_MacUpdaterCore.bundle"
 cp scripts/Info.plist "$APP/Contents/Info.plist"
 if [ -n "${APP_VERSION:-}" ]; then
   if [[ ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then

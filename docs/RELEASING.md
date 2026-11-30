@@ -1,6 +1,6 @@
 # Distribution Upmantle
 
-Le dépôt reste [gmllt/mac-update](https://github.com/gmllt/mac-update), le tap [gmllt/homebrew-tap](https://github.com/gmllt/homebrew-tap). Upmantle cible Apple Silicon et macOS 14+. Le cask conserve le nom `mac-updater` pour assurer la continuité des installations ; il installe désormais Upmantle et les commandes `upmantle` et `mac-updater`.
+Le dépôt de l’application est [gmllt/upmantle](https://github.com/gmllt/upmantle), le tap [gmllt/homebrew-tap](https://github.com/gmllt/homebrew-tap). Upmantle cible Apple Silicon et macOS 14+. Le cask conserve le nom `mac-updater` pour assurer la continuité des installations ; il installe désormais Upmantle et les commandes `upmantle` et `mac-updater`.
 
 ## Compiler et empaqueter
 

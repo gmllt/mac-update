@@ -22,7 +22,7 @@ L’application rassemble notamment Homebrew, le Mac App Store, les applications
 
 ### Télécharger le DMG
 
-**[Télécharger Upmantle pour Apple Silicon](https://github.com/gmllt/mac-update/releases/latest/download/Upmantle-arm64.dmg)**
+**[Télécharger Upmantle pour Apple Silicon](https://github.com/gmllt/upmantle/releases/latest/download/Upmantle-arm64.dmg)**
 
 1. Ouvrez le DMG téléchargé.
 2. Glissez **Upmantle** dans **Applications**.
@@ -72,4 +72,4 @@ brew upgrade --cask gmllt/tap/mac-updater
 
 Avec le DMG, téléchargez la dernière version et remplacez l’application dans **Applications**.
 
-[Signaler un problème](https://github.com/gmllt/mac-update/issues) · [Contribuer au projet](docs/DEVELOPMENT.md)
+[Signaler un problème](https://github.com/gmllt/upmantle/issues) · [Contribuer au projet](docs/DEVELOPMENT.md)

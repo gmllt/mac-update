@@ -1,6 +1,6 @@
 # Identité Upmantle
 
-L’identité suit la charte Upmantle fournie : utilitaire macOS natif, mat, minimaliste et rassurant. Le dépôt reste `gmllt/mac-update`.
+L’identité suit la charte Upmantle fournie : utilitaire macOS natif, mat, minimaliste et rassurant. Le dépôt reste `gmllt/upmantle`.
 
 ## Interface
 
