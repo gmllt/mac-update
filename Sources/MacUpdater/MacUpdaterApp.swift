@@ -19,6 +19,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
         Task { @MainActor in AppRuntime.openMainWindow?() }
         completionHandler()
     }
+    func applicationDidBecomeActive(_ notification: Notification) {
+        Task { @MainActor in await AppRuntime.store?.systemPreferences.refresh() }
+    }
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard AppRuntime.store?.busy == true else { return .terminateNow }
         let alert = NSAlert(); alert.messageText = L10n.text("Une opération est en cours")
@@ -54,7 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCent
             MainView().environmentObject(store)
                 .preferredColorScheme(AppDesign.scheme(store.appearance))
                 .environment(\.locale, Locale(identifier: L10n.language(preference: store.languagePreference)))
-                .onAppear { AppRuntime.store = store; store.startBackgroundServices() }
+                .onAppear { AppRuntime.store = store; store.startBackgroundServices(); Task { await store.systemPreferences.refresh() } }
         }.defaultSize(width: 1120, height: 800)
         .commands {
             CommandGroup(after: .newItem) {

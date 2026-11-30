@@ -57,7 +57,9 @@ Cliquez sur **Rechercher les mises à jour**, puis choisissez les logiciels à i
 
 Pour les mises à jour Apple, autorisez l’authentification dans **Paramètres** ; le redémarrage automatique reste un choix explicite. Fermez IntelliJ avant de lancer la mise à jour de ses plugins : les changements s’appliqueront au prochain lancement.
 
-Dans **Paramètres → Recherches automatiques**, activez les vérifications à l’ouverture, choisissez un intervalle ou ajoutez plusieurs créneaux au calendrier. Activez les notifications pour être prévenu des nouvelles mises à jour. Upmantle doit rester ouverte ; aucune installation ne démarre automatiquement.
+Dans **Paramètres → Recherches automatiques**, activez les vérifications à l’ouverture, choisissez un intervalle ou ajoutez plusieurs créneaux au calendrier. Dans **Notifications macOS**, autorisez Upmantle et activez les alertes souhaitées ; un bouton permet d’ouvrir les réglages système et de tester une notification. Upmantle doit rester ouverte ; aucune installation ne démarre automatiquement.
+
+Dans **Paramètres → Ouverture de session**, activez le lancement automatique. Upmantle vérifie l’état renvoyé par macOS et ouvre ses réglages si une validation est nécessaire.
 
 L’interface suit la langue de macOS, en français ou en anglais. Vous pouvez aussi choisir la langue dans **Paramètres → Application**.
 

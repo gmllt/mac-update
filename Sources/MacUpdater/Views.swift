@@ -462,9 +462,14 @@ struct SettingsView: View {
                     }
                     Picker(L10n.text("Apparence"), selection: $store.appearance) { Text(L10n.text("Système (automatique)")).tag("system"); Text(L10n.text("Clair")).tag("light"); Text(L10n.text("Sombre")).tag("dark") }
                     Text(L10n.text("Le mode Système suit les changements d’apparence de macOS, sans redémarrage.")).font(.caption).foregroundStyle(.secondary)
-                    Toggle(L10n.text("Notifications de fin d’opération"), isOn: Binding(get: { store.notifications }, set: { store.enableNotifications($0) }))
                     Text(L10n.text("Fermer la fenêtre laisse Upmantle accessible dans la barre des menus. Les installations restent toujours à votre initiative.")).font(.caption).foregroundStyle(.secondary)
                 } header: { SettingsHeading(title: L10n.text("Application"), symbol: "macwindow") }
+                Section {
+                    LoginItemSettingsView(controller: store.systemPreferences)
+                } header: { SettingsHeading(title: L10n.text("Ouverture de session"), symbol: "power") }
+                Section {
+                    NotificationSettingsView(controller: store.systemPreferences)
+                } header: { SettingsHeading(title: L10n.text("Notifications macOS"), symbol: "bell.badge") }
                 Section {
                     ScheduleSettingsView()
                 } header: { SettingsHeading(title: L10n.text("Recherches automatiques"), symbol: "calendar.badge.clock") }
@@ -490,6 +495,7 @@ struct SettingsView: View {
                     }
                 } header: { SettingsHeading(title: L10n.text("Environnement"), symbol: "laptopcomputer") }
             }.formStyle(.grouped).scrollContentBackground(.hidden).disabled(store.busy)
+                .task { await store.systemPreferences.refresh() }
         }
     }
 }

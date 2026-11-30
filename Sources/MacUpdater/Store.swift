@@ -5,6 +5,7 @@ import MacUpdaterCore
 
 @MainActor final class AppStore: ObservableObject {
     private let persistsPreferences: Bool
+    let systemPreferences: SystemPreferencesController
     @Published var managers: [ManagerState] = []
     @Published var items: [Candidate] = []
     @Published var selected = Set<String>()
@@ -75,6 +76,7 @@ import MacUpdaterCore
     var logs: URL { FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/MacUpdater") }
     init(preview: Bool = false) {
         persistsPreferences = !preview
+        systemPreferences = SystemPreferencesController(client: MacSystemPreferences(preview: preview))
         if preview { schedule = SearchSchedule(); languagePreference = "system"; detect(); return }
         do {
             try FileManager.default.createDirectory(at: storage, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
@@ -140,7 +142,10 @@ import MacUpdaterCore
         try? sessionHandle?.close(); sessionHandle = nil
         if notifications && notifyCompletion {
             let content = UNMutableNotificationContent(); content.title = "Upmantle"; content.body = L10n.display(title)
-            UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)) { _ in }
+            Task {
+                guard self.notifications, await systemPreferences.canDeliverNotifications() else { return }
+                try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+            }
         }
     }
     private func scanManager(_ manager: Manager) async throws -> ScanResult {
@@ -275,8 +280,6 @@ import MacUpdaterCore
     }
     func enableNotifications(_ enabled: Bool) {
         notifications = enabled
-        if enabled { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { allowed, error in Task { @MainActor in
-            if !allowed { self.notifications = false; self.error = error?.localizedDescription ?? "Notifications refusées. Vérifier Réglages Système." }
-        } } }
+        if enabled { Task { await systemPreferences.ensureNotificationPermission() } }
     }
 }

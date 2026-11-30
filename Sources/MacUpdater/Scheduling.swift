@@ -62,15 +62,7 @@ extension AppStore {
     }
     func enableUpdateNotifications(_ enabled: Bool) {
         schedule.notifyOnUpdates = enabled
-        guard enabled else { return }
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { allowed, failure in
-            Task { @MainActor in
-                if !allowed {
-                    self.schedule.notifyOnUpdates = false
-                    self.error = failure?.localizedDescription ?? L10n.text("Notifications refusées. Vérifier Réglages Système.")
-                }
-            }
-        }
+        if enabled { Task { await systemPreferences.ensureNotificationPermission() } }
     }
     func notifyAboutAvailableUpdates() {
         let fingerprint = UpdateNotificationFingerprint.value(items)
@@ -87,12 +79,16 @@ extension AppStore {
         content.title = "Upmantle"
         content.body = updatesCount == 1 ? L10n.text("Une mise à jour est disponible. Ouvrez Upmantle pour la consulter.") : L10n.text("%@ mises à jour disponibles. Ouvrez Upmantle pour les consulter.", String(updatesCount))
         content.sound = .default
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "available-updates", content: content, trigger: nil)) { failure in
-            Task { @MainActor in
-                self.pendingUpdateNotification = nil
-                if let failure { self.error = L10n.text("Notification : %@", failure.localizedDescription) }
-                else { self.lastNotifiedUpdates = remembered }
+        Task {
+            guard schedule.notifyOnUpdates, await systemPreferences.canDeliverNotifications() else {
+                pendingUpdateNotification = nil
+                return
             }
+            do {
+                try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "available-updates", content: content, trigger: nil))
+                lastNotifiedUpdates = remembered
+            } catch { self.error = L10n.text("Notification : %@", error.localizedDescription) }
+            pendingUpdateNotification = nil
         }
     }
 }

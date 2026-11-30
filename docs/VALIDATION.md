@@ -162,3 +162,12 @@ Interface mate, trois indicateurs sur l’accueil, informations techniques dépl
 - Métadonnée officielle `cask_renames.json` : `mac-updater` → `upmantle`. Les autres renommages sont préservés et les anciens alias vers mac-updater sont aplatis.
 - Documentation et workflow de synchronisation mis à jour ; l’alias CLI mac-updater et les identifiants de préférences restent inchangés.
 - 11 tests de packaging passés, y compris refus de rétrogradation lors du premier renommage et rejet des métadonnées conflictuelles. Syntaxe Ruby du nouveau cask et cibles JSON de migration validées. La commande `brew info` locale refuse un chemin absolu comme nom de cask ; aucun chargement via cette commande n’est revendiqué. Aucune installation ni migration exécutée sur le Mac.
+
+### Notifications macOS et ouverture de session
+
+- Demande native UserNotifications ; refus dirigé vers les réglages, préférences locales conservées et état relu au retour dans l’app. Test de notification explicite et nouvelle lecture d’autorisation avant chaque envoi.
+- Lancement à la connexion via SMAppService.mainApp, désinscription et états système réels. Une validation en attente ne vaut jamais activation. Bouton natif vers les éléments d’ouverture et annulation des demandes en attente.
+- 60 tests Swift et 11 tests de packaging passés. Les nouveaux tests utilisent un pilote simulé : refus, retour des réglages, révocation, envois sans permission, demandes simultanées, validations en attente, erreurs, changements non confirmés et application non installée.
+- Aperçus français/anglais dans les deux thèmes ; aucune permission ni inscription de lancement réelle modifiée pendant les tests automatisés. L’ouverture de session effective requiert un choix utilisateur dans l’application installée.
+
+- Contrôle visuel natif : le lien Notifications ouvre la fiche Upmantle et SMAppService ouvre Login Items sur le Mac de développement, sans changer les options. Lecture/indicateur périmés également couverts par un test concurrent.

@@ -1,6 +1,6 @@
 # Recherches automatiques et langues
 
-Les préférences se trouvent dans Paramètres. La vérification à l’ouverture est activée par défaut ; la récurrence et les notifications de mises à jour sont opt-in. L’app doit rester en cours d’exécution, même fenêtre fermée. Aucun service système, lancement à la connexion, réveil matériel ou installation automatique n’est ajouté.
+Les préférences se trouvent dans Paramètres. La vérification à l’ouverture est activée par défaut ; la récurrence et les notifications de mises à jour sont opt-in. L’app doit rester en cours d’exécution, même fenêtre fermée. Le lancement à l’ouverture de session est optionnel via le mécanisme natif SMAppService. Aucun service root, réveil matériel ou installation automatique n’est ajouté.
 
 ## Planification
 
@@ -14,7 +14,7 @@ Les préférences se trouvent dans Paramètres. La vérification à l’ouvertur
 
 ## Notifications
 
-L’autorisation macOS est demandée lorsque l’utilisateur active les notifications. Une liste identique, un ordre différent, une maintenance sans version comparée ou la suppression d’un candidat ne déclenchent pas une nouvelle notification. Les versions/identifiants déjà notifiés sont conservés lors d’une recherche partielle. Cliquer une notification ouvre Upmantle ; les bannières peuvent aussi apparaître lorsque l’application est au premier plan. La livraison reste soumise à l’autorisation macOS et aux réglages de concentration.
+L’autorisation native macOS est demandée lorsque l’utilisateur active les notifications. Si elle a déjà été refusée, Upmantle ouvre les réglages des notifications et conserve le choix local de l’utilisateur. L’état réel est relu au retour dans l’application, au clic sur Vérifier l’état et avant chaque envoi. Un bouton Tester envoie une notification uniquement sur action explicite. Une liste identique, un ordre différent, une maintenance sans version comparée ou la suppression d’un candidat ne déclenchent pas une nouvelle notification. Les versions/identifiants déjà notifiés sont conservés lors d’une recherche partielle. Cliquer une notification ouvre Upmantle ; les bannières peuvent aussi apparaître lorsque l’application est au premier plan. La livraison reste soumise à l’autorisation macOS et aux réglages de concentration.
 
 ## Localisation
 

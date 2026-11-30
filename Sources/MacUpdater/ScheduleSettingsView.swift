@@ -39,7 +39,6 @@ struct ScheduleSettingsView: View {
                 Text(L10n.text("Aucun prochain créneau valide.")).foregroundStyle(.secondary)
             }
         }
-        Toggle(L10n.text("Me prévenir lorsque de nouvelles mises à jour sont disponibles"), isOn: Binding(get: { store.schedule.notifyOnUpdates }, set: { store.enableUpdateNotifications($0) }))
         Text(L10n.text("Upmantle doit rester ouverte, y compris dans la barre des menus. Une recherche manquée pendant la veille est rattrapée une seule fois au réveil. Aucune installation automatique."))
             .font(.caption).foregroundStyle(.secondary)
     }
