@@ -328,3 +328,4 @@
 "Tester" = "Tester";
 "Envoyer une notification de test" = "Envoyer une notification de test";
 "Notification de test transmise à macOS. Si elle n’apparaît pas, vérifiez les bannières et le mode Concentration." = "Notification de test transmise à macOS. Si elle n’apparaît pas, vérifiez les bannières et le mode Concentration.";
+"Impossible de vérifier les dépendances Homebrew (code %@). %@ : %@" = "Impossible de vérifier les dépendances Homebrew (code %@). %@ : %@";

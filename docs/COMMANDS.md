@@ -38,3 +38,7 @@ Vérifié avec Homebrew 7.0.17 et son aide locale : la recherche graphique exéc
 Les installations restent ciblées : `brew upgrade --formula NOM` ou `brew upgrade --greedy --cask NOM`. `HOMEBREW_NO_ASK=1` désactive l’invite propre à Homebrew (équivalent au `--yes` actuel), après la confirmation gérée par Upmantle. Cette variable est conservée lors de l’authentification administrateur. Aucune commande globale ne contourne les exclusions.
 
 Comparaison consultée : [HomebrewUpdateChecker.swift de Pearcleaner](https://github.com/alienator88/Pearcleaner/blob/main/Pearcleaner/Logic/AppsUpdater/HomebrewUpdateChecker.swift) et [HomebrewController.swift](https://github.com/alienator88/Pearcleaner/blob/main/Pearcleaner/Logic/Brew/HomebrewController.swift). Pearcleaner utilise une détection hybride API/fichiers locaux et compare les versions des bundles pour les applications ; Upmantle conserve la décision d’obsolescence du CLI Homebrew, y compris pour les taps et les casks `latest`. Aucun code de Pearcleaner n’est repris.
+
+### Vérification des dépendances des formules
+
+`brew deps --formula --full-name --include-build NOM` inspecte les dépendances déclarées, récursives par défaut, avec leurs noms complets. Ne pas ajouter `--recursive` : cette option appartient à `brew uses` et est refusée par `brew deps`. Les dépendances sensibles restent bloquantes. Un échec de commande conserve le blocage et affiche désormais commande, code et erreur Homebrew dans le journal.

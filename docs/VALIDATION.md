@@ -171,3 +171,10 @@ Interface mate, trois indicateurs sur l’accueil, informations techniques dépl
 - Aperçus français/anglais dans les deux thèmes ; aucune permission ni inscription de lancement réelle modifiée pendant les tests automatisés. L’ouverture de session effective requiert un choix utilisateur dans l’application installée.
 
 - Contrôle visuel natif : le lien Notifications ouvre la fiche Upmantle et SMAppService ouvre Login Items sur le Mac de développement, sans changer les options. Lecture/indicateur périmés également couverts par un test concurrent.
+
+### 1.4.1 — réparation du précontrôle Homebrew
+
+- Cause reproduite : `brew deps --recursive ...` échoue avec `invalid option: --recursive`.
+- Commande corrigée : `brew deps --formula --full-name --include-build NOM`. La récursion par défaut est conservée ; le contrôle des dépendances sensibles reste actif.
+- Lecture réelle réussie pour fabric-ai, freetds, httrack, luajit et vim, sans installation. Les trois formules freetds/httrack/vim incluent des dépendances cryptographiques/certificats bloquées par la politique existante ; leur refus reste distinct d’un échec de vérification.
+- 63 tests Swift et 11 tests de packaging passés. Trois nouveaux tests couvrent les arguments acceptés, les listes vides, les dépendances sensibles transitives et les erreurs explicites.

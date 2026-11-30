@@ -20,8 +20,13 @@ public enum Preflight {
         guard item.manager == .brew else { return nil }
         let runner = CommandRunner()
         if item.kind == "formula" {
-            let deps = await runner.run(Command("brew", ["deps", "--recursive", "--include-build", item.name]), environment: environment)
-            guard deps.succeeded else { return "Impossible de vérifier les dépendances Homebrew." }
+            // deps is recursive by default. --recursive is a uses option, not a deps option.
+            let command = Command("brew", ["deps", "--formula", "--full-name", "--include-build", item.name])
+            let deps = await runner.run(command, environment: environment)
+            guard deps.succeeded else {
+                let detail = String(deps.stderr.trimmingCharacters(in: .whitespacesAndNewlines).suffix(800))
+                return "Impossible de vérifier les dépendances Homebrew (code \(deps.status)). \(command.display) : \(detail)"
+            }
             if let protected = deps.stdout.split(separator: "\n").first(where: { policy.protected(String($0)) }) { return "Dépendance sensible : \(protected). Mise à jour réservée à l’administrateur." }
         }
         if item.kind == "cask" {

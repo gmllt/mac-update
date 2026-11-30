@@ -328,3 +328,4 @@
 "Tester" = "Test";
 "Envoyer une notification de test" = "Send a test notification";
 "Notification de test transmise à macOS. Si elle n’apparaît pas, vérifiez les bannières et le mode Concentration." = "Test notification submitted to macOS. If it does not appear, check banners and Focus settings.";
+"Impossible de vérifier les dépendances Homebrew (code %@). %@ : %@" = "Could not verify Homebrew dependencies (code %@). %@: %@";
