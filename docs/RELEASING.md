@@ -1,6 +1,6 @@
 # Distribution Upmantle
 
-Le dépôt de l’application est [gmllt/upmantle](https://github.com/gmllt/upmantle), le tap [gmllt/homebrew-tap](https://github.com/gmllt/homebrew-tap). Upmantle cible Apple Silicon et macOS 14+. Le cask conserve le nom `mac-updater` pour assurer la continuité des installations ; il installe désormais Upmantle et les commandes `upmantle` et `mac-updater`.
+Le dépôt de l’application est [gmllt/upmantle](https://github.com/gmllt/upmantle), le tap [gmllt/homebrew-tap](https://github.com/gmllt/homebrew-tap). Upmantle cible Apple Silicon et macOS 14+. Le cask se nomme `upmantle`. Le fichier `cask_renames.json` du tap assure la migration depuis `mac-updater` ; l’alias CLI `mac-updater` est conservé.
 
 ## Compiler et empaqueter
 
@@ -34,8 +34,8 @@ Le workflow `.github/workflows/release.yml` :
 1. Vérifie le tag et la configuration du tap, puis exécute les tests.
 2. Compile, signe ad hoc et vérifie les conteneurs et empreintes.
 3. Transfère les assets vers une release en brouillon puis la publie.
-4. Génère `Casks/mac-updater.rb` à partir du checksum du ZIP réellement publié, puis commit/push ce seul fichier dans le tap.
+4. Génère `Casks/upmantle.rb` à partir du checksum du ZIP réellement publié, actualise `cask_renames.json`, retire l’ancien fichier `Casks/mac-updater.rb`, puis commit/push les changements du tap.
 
-Le modèle du cask reste `packaging/homebrew/mac-updater.rb.in` ; le générateur interdit les rétrogradations et les changements de checksum pour une version existante. Il ne lance aucun hook d’installation ni suppression automatique de quarantaine. L’action manuelle de synchronisation attend une release **Upmantle** publique avec `Upmantle-arm64.zip`. Pour les anciennes releases Mac Updater, conserver l’ancien workflow et l’ancien modèle : ne pas leur appliquer les nouveaux noms.
+Le modèle du cask reste `packaging/homebrew/upmantle.rb.in` ; le générateur interdit les rétrogradations et les changements de checksum pour une version existante. Il ne lance aucun hook d’installation ni suppression automatique de quarantaine. L’action manuelle de synchronisation attend une release **Upmantle** publique avec `Upmantle-arm64.zip`. Pour les anciennes releases Mac Updater, conserver l’ancien workflow et l’ancien modèle : ne pas leur appliquer les nouveaux noms.
 
 Le README du projet contient les commandes utilisateur Homebrew, la validation du tap et les commandes xattr ciblées. Le push d’un tag déclenche la publication : ne le faire que lorsque la version est prête à être distribuée.

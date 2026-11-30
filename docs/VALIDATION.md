@@ -155,3 +155,10 @@ Interface mate, trois indicateurs sur l’accueil, informations techniques dépl
 - Historique Git et livrables transférés dans les nouveaux répertoires de l’application et du tap ; remote et liens publics dirigés vers `gmllt/upmantle`.
 - Correction du packaging des langues : prise en charge des bundles plats du moteur SwiftPM natif et des bundles macOS structurés de Swift Build. Deux tests couvrent les deux formats et l’absence d’une langue.
 - 47 tests Swift et 8 tests de packaging passés depuis le nouveau chemin ; anciens caches absolus régénérés. Les tags précédents restent conservés.
+
+### Cask Homebrew upmantle
+
+- Cask et modèle renommés en `upmantle`, archive publique 1.3.1 et checksum conservés.
+- Métadonnée officielle `cask_renames.json` : `mac-updater` → `upmantle`. Les autres renommages sont préservés et les anciens alias vers mac-updater sont aplatis.
+- Documentation et workflow de synchronisation mis à jour ; l’alias CLI mac-updater et les identifiants de préférences restent inchangés.
+- 11 tests de packaging passés, y compris refus de rétrogradation lors du premier renommage et rejet des métadonnées conflictuelles. Nouveau cask chargé par `brew info --cask --json=v2` ; aucune installation ni migration exécutée sur le Mac.

@@ -110,7 +110,7 @@ jobs:
           SHA256SUMS contains the checksums of both downloads.
 
           Installation after the tap has been synchronized:
-          brew install --cask gmllt/tap/mac-updater
+          brew install --cask gmllt/tap/upmantle
 
           See README.md for safety controls and installation limitations.
           NOTES
@@ -149,8 +149,10 @@ jobs:
         run: |
           python3 scripts/update-homebrew-cask.py \
             --version "$VERSION" --sha256 "$SHA256" \
-            --output homebrew-tap/Casks/mac-updater.rb
-          ruby -c homebrew-tap/Casks/mac-updater.rb
+            --output homebrew-tap/Casks/upmantle.rb \
+            --renames-output homebrew-tap/cask_renames.json
+          rm -f homebrew-tap/Casks/mac-updater.rb
+          ruby -c homebrew-tap/Casks/upmantle.rb
       - name: Commit and push cask update
         working-directory: homebrew-tap
         env:
@@ -158,10 +160,11 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add Casks/mac-updater.rb
+          git add Casks/upmantle.rb cask_renames.json
+          git add -u Casks
           if git diff --cached --quiet; then
             echo 'Tap is already synchronized.'
             exit 0
           fi
-          git commit -m "chore(cask): update mac-updater to ${VERSION}"
+          git commit -m "chore(cask): update upmantle to ${VERSION}"
           git push origin HEAD:main

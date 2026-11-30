@@ -33,7 +33,7 @@ La barre des menus utilise un NSImage vectoriel de 18 points avec `isTemplate = 
 
 ## Compatibilité du renommage
 
-Le nom affiché est Upmantle, le bundle est `Upmantle.app`, la commande principale est `upmantle`. L’alias `mac-updater` et le cask `gmllt/tap/mac-updater` restent disponibles pour les utilisateurs existants.
+Le nom affiché est Upmantle, le bundle est `Upmantle.app`, la commande principale est `upmantle`. L’alias CLI `mac-updater` reste disponible. Le cask `gmllt/tap/upmantle` remplace `mac-updater`, avec la migration déclarée dans `cask_renames.json`.
 
 Le bundle ID `fr.local.mac-updater`, le domaine des préférences, les dossiers historiques `Library/Application Support/MacUpdater` et `Library/Logs/MacUpdater`, ainsi que le verrou partagé GUI/CLI sont conservés. Cela évite une perte de réglages ou d’historique et garde la protection contre des exécutions concurrentes avec l’ancienne application. Les modules Swift internes conservent leurs noms.
 

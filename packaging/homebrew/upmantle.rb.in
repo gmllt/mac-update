@@ -1,4 +1,4 @@
-cask "mac-updater" do
+cask "upmantle" do
   version "@VERSION@"
   sha256 "@SHA256@"
 

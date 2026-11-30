@@ -35,10 +35,10 @@ Ajoutez le dépôt, autorisez son contenu, puis installez l’application :
 ```sh
 brew tap gmllt/tap
 brew trust --tap gmllt/tap
-brew install --cask gmllt/tap/mac-updater
+brew install --cask gmllt/tap/upmantle
 ```
 
-L’application et la commande `upmantle` sont installées ensemble. Le cask conserve le nom `mac-updater` pendant la transition.
+L’application et la commande `upmantle` sont installées ensemble. Le cask se nomme désormais `upmantle` ; Homebrew dispose d’une migration depuis `mac-updater`.
 
 ### Si macOS bloque l’ouverture
 
@@ -63,11 +63,18 @@ L’interface suit la langue de macOS, en français ou en anglais. Vous pouvez a
 
 Retrouvez les résultats dans **Historique**. Fermer la fenêtre laisse l’application accessible dans la barre des menus.
 
+Si vous aviez installé le cask `mac-updater`, Homebrew connaît son nouveau nom. Pour déclencher explicitement la migration :
+
+```sh
+brew update
+brew migrate --cask gmllt/tap/mac-updater
+```
+
 ## Mettre à jour l’application
 
 ```sh
 brew update
-brew upgrade --cask gmllt/tap/mac-updater
+brew upgrade --cask gmllt/tap/upmantle
 ```
 
 Avec le DMG, téléchargez la dernière version et remplacez l’application dans **Applications**.

@@ -1,4 +1,5 @@
 import importlib.util
+import json
 from pathlib import Path
 import plistlib
 import tempfile
@@ -29,7 +30,7 @@ class CaskTests(unittest.TestCase):
         self.assertEqual(info["CFBundleIdentifier"], "fr.local.mac-updater")
         self.assertNotEqual(info["CFBundleExecutable"].casefold(), "upmantle")
         cask = generator.render("1.2.3", "a" * 64)
-        self.assertIn('cask "mac-updater"', cask)
+        self.assertIn('cask "upmantle"', cask)
         self.assertIn('app "Upmantle.app"', cask)
         self.assertIn('target: "mac-updater"', cask)
         self.assertIn('https://github.com/gmllt/upmantle', cask)
@@ -44,7 +45,7 @@ class CaskTests(unittest.TestCase):
 
     def test_immutable_versions_and_monotonic_updates(self):
         with tempfile.TemporaryDirectory() as directory:
-            output = Path(directory) / "Casks/mac-updater.rb"
+            output = Path(directory) / "Casks/upmantle.rb"
             self.assertTrue(generator.update(output, "1.0.0", "a" * 64))
             self.assertFalse(generator.update(output, "1.0.0", "a" * 64))
             with self.assertRaises(ValueError):
@@ -52,6 +53,38 @@ class CaskTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 generator.update(output, "0.9.0", "a" * 64)
             self.assertTrue(generator.update(output, "1.0.1", "b" * 64))
+
+    def test_rename_preserves_other_packages_and_collapses_old_aliases(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "cask_renames.json"
+            output.write_text(json.dumps({"other-old": "other-new", "older-updater": "mac-updater"}))
+            self.assertTrue(generator.update_renames(output))
+            self.assertEqual(json.loads(output.read_text()), {
+                "other-old": "other-new", "older-updater": "upmantle", "mac-updater": "upmantle"
+            })
+            self.assertFalse(generator.update_renames(output))
+
+    def test_rename_rejects_conflicting_or_invalid_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "cask_renames.json"
+            for value in [{"upmantle": "elsewhere"}, {"mac-updater": "elsewhere"}, [], {"old": 3}]:
+                output.write_text(json.dumps(value))
+                with self.assertRaises(ValueError):
+                    generator.update_renames(output)
+                self.assertEqual(json.loads(output.read_text()), value)
+
+    def test_first_rename_still_enforces_legacy_release_integrity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            old = Path(directory) / "mac-updater.rb"
+            old.write_text(generator.render("1.3.1", "a" * 64).replace('cask "upmantle"', 'cask "mac-updater"'))
+            output = old.with_name("upmantle.rb")
+            with self.assertRaises(ValueError):
+                generator.update(output, "1.2.0", "a" * 64)
+            with self.assertRaises(ValueError):
+                generator.update(output, "1.3.1", "b" * 64)
+            self.assertFalse(output.exists())
+            self.assertTrue(generator.update(output, "1.3.1", "a" * 64))
+            self.assertIn('cask "upmantle"', output.read_text())
 
 
 if __name__ == "__main__":
