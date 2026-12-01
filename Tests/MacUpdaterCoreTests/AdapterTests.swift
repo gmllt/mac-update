@@ -50,7 +50,7 @@ struct AdapterTests {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         let env = ToolEnvironment(extraPath: dir.path)
-        try fixture("brew", output: "libsomething\nopenssl@3", directory: dir)
+        try fixture("brew", output: "libsomething\nivanti-vpn", directory: dir)
         let formula = Candidate(.brew, "example", kind: "formula", command: Command("brew", ["upgrade", "--formula", "example"]))
         #expect(await Preflight.validate(formula, policy: SafetyPolicy(), environment: env) != nil)
         try fixture("brew", output: #"{"casks":[{"artifacts":[{"pkg":["installer.pkg"]}]}]}"#, directory: dir)

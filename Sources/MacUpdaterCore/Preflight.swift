@@ -27,7 +27,7 @@ public enum Preflight {
                 let detail = String(deps.stderr.trimmingCharacters(in: .whitespacesAndNewlines).suffix(800))
                 return "Impossible de vérifier les dépendances Homebrew (code \(deps.status)). \(command.display) : \(detail)"
             }
-            if let protected = deps.stdout.split(separator: "\n").first(where: { policy.protected(String($0)) }) { return "Dépendance sensible : \(protected). Mise à jour réservée à l’administrateur." }
+            if let protected = deps.stdout.split(separator: "\n").first(where: { policy.protectedHomebrewFormula(String($0)) }) { return "Dépendance sensible : \(protected). Mise à jour réservée à l’administrateur." }
         }
         if item.kind == "cask" {
             let result = await runner.run(Command("brew", ["info", "--json=v2", "--cask", item.name]), environment: environment)

@@ -178,3 +178,9 @@ Interface mate, trois indicateurs sur l’accueil, informations techniques dépl
 - Commande corrigée : `brew deps --formula --full-name --include-build NOM`. La récursion par défaut est conservée ; le contrôle des dépendances sensibles reste actif.
 - Lecture réelle réussie pour fabric-ai, freetds, httrack, luajit et vim, sans installation. Les trois formules freetds/httrack/vim incluent des dépendances cryptographiques/certificats bloquées par la politique existante ; leur refus reste distinct d’un échec de vérification.
 - 63 tests Swift et 11 tests de packaging passés. Trois nouveaux tests couvrent les arguments acceptés, les listes vides, les dépendances sensibles transitives et les erreurs explicites.
+
+## Correction des faux blocages Homebrew — 1er décembre 2026
+
+Les bibliothèques officielles `ca-certificates`, `certifi` et `openssl` (y compris les versions numérotées) ne sont plus assimilées à des agents de sécurité. Cette règle vaut pour les formules et leurs dépendances ; les exclusions utilisateur restent prioritaires. Les noms qualifiés de taps tiers et les applications sensibles conservent leurs protections. Aucun paquet installé ou cache utilisateur n’a été modifié pendant la validation.
+
+Validation : 64 tests Swift réussis, avec couverture des dépendances autorisées, des exclusions explicites, des taps tiers et des composants VPN/MDM toujours bloqués.

@@ -9,8 +9,20 @@ public struct SafetyPolicy: Sendable {
         let lower = name.lowercased()
         return (Self.protectedTerms + exclusions.map { $0.lowercased() }).contains { !$0.isEmpty && lower.contains($0) }
     }
+    /// Common core libraries are not managed security agents. Keep this exception
+    /// specific to official Homebrew formulae; custom taps and user exclusions win.
+    public func protectedHomebrewFormula(_ name: String) -> Bool {
+        let lower = name.lowercased()
+        if exclusions.contains(where: { !$0.isEmpty && lower.contains($0.lowercased()) }) { return true }
+        let parts = lower.split(separator: "/").map(String.init)
+        let isCore = parts.count == 1 || (parts.count == 3 && parts[0] == "homebrew" && parts[1] == "core")
+        if isCore, let token = parts.last {
+            if token == "ca-certificates" || token == "certifi" || token.range(of: #"^openssl(?:@[0-9]+(?:\.[0-9]+)*)?$"#, options: .regularExpression) != nil { return false }
+        }
+        return protected(name)
+    }
     public func reason(_ item: Candidate) -> String? {
-        if item.manager != .macOS && protected(item.name) { return "Composant sensible ou exclusion : gestion réservée à l’administrateur." }
+        if item.manager != .macOS && (item.manager == .brew && item.kind == "formula" ? protectedHomebrewFormula(item.name) : protected(item.name)) { return "Composant sensible ou exclusion : gestion réservée à l’administrateur." }
         if item.manager == .macOS {
             if exclusions.contains(where: { !$0.isEmpty && item.name.localizedCaseInsensitiveContains($0) }) { return "Mise à jour exclue dans Paramètres." }
             if !AppleSoftwareUpdates.supports(item) { return "Commande de mise à jour Apple non vérifiable." }
